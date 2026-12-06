@@ -1,0 +1,60 @@
+import { requireAdmin } from '@/lib/auth'
+import { createClient } from '@/lib/supabase/server'
+import { Flash } from '@/components/flash'
+import { ConfirmButton } from '@/components/confirm-button'
+import { createDepartment, deleteDepartment, updateDepartment } from './actions'
+
+export const metadata = { title: 'Departments' }
+
+type D = { id: string; name: string; code: string; description: string | null; equipment: { count: number }[] }
+
+export default async function DepartmentsPage({ searchParams }: { searchParams: Promise<{ msg?: string; error?: string }> }) {
+  const { msg, error } = await searchParams
+  await requireAdmin()
+  const supabase = await createClient()
+  const { data } = await supabase.from('departments').select('id, name, code, description, equipment(count)').order('name')
+
+  return (
+    <>
+      <h1>Departments</h1>
+      <p className="sub">Each staff member in charge only sees and manages the equipment of their own department.</p>
+      <Flash msg={msg} error={error} />
+
+      <form action={createDepartment} className="card form">
+        <h2 className="wide">Add department</h2>
+        <label>Name<input name="name" required /></label>
+        <label>Code<input name="code" placeholder="e.g. LIBRARY" required /></label>
+        <label className="wide">Description<input name="description" /></label>
+        <div className="wide"><button type="submit">Create department</button></div>
+      </form>
+
+      <div className="card scroll">
+        <h2>All departments</h2>
+        <table>
+          <thead><tr><th>Name</th><th>Code</th><th>Description</th><th>Items</th><th></th></tr></thead>
+          <tbody>
+            {((data ?? []) as unknown as D[]).map((d) => (
+              <tr key={d.id}>
+                <td>
+                  <form id={`d-${d.id}`} action={updateDepartment}><input type="hidden" name="id" value={d.id} /></form>
+                  <input form={`d-${d.id}`} name="name" defaultValue={d.name} />
+                </td>
+                <td><input form={`d-${d.id}`} name="code" defaultValue={d.code} style={{ width: 110 }} /></td>
+                <td><input form={`d-${d.id}`} name="description" defaultValue={d.description ?? ''} style={{ width: '100%' }} /></td>
+                <td>{d.equipment?.[0]?.count ?? 0}</td>
+                <td>
+                  <div className="inline">
+                    <button form={`d-${d.id}`} type="submit">Save</button>
+                    <ConfirmButton form={`d-${d.id}`} className="danger" formAction={deleteDepartment} message={`Delete ${d.name}?`}>
+                      Delete
+                    </ConfirmButton>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
+  )
+}
