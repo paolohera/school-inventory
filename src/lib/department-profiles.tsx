@@ -22,6 +22,7 @@ export type DeptProfile = {
   fields: FieldDef[]
   columns: ColumnDef[]
   alerts: { value: string; label: string }[]
+  features: { stock: boolean; loans: boolean } // stock = receive/issue log, loans = borrow/return
 }
 
 const opts = (...v: string[]) => v.map((x) => [x, x] as const)
@@ -49,7 +50,7 @@ const nameDesc = (e: Equipment) => (
     {e.description && <div className="muted">{e.description}</div>}
   </>
 )
-const qty = (e: Equipment) => `${e.quantity} ${e.unit}`
+const qty = (e: Equipment) => `${e.quantity} ${e.unit}${e.on_loan ? ` · ${e.on_loan} out` : ''}`
 const cond = (e: Equipment) => <span className={`badge badge-${e.status}`}>{statusLabel(e.status)}</span>
 
 const commonEnd: FieldDef[] = [
@@ -83,6 +84,7 @@ const AIRCRAFT: DeptProfile = {
     { label: 'Condition', render: cond },
   ],
   alerts: [{ value: 'attention', label: 'Needs attention' }],
+  features: { stock: false, loans: true },
 }
 
 const CLINIC: DeptProfile = {
@@ -117,6 +119,7 @@ const CLINIC: DeptProfile = {
     { value: 'expiring', label: `Expiring in ${SOON_DAYS} days` },
     { value: 'expired', label: 'Expired' },
   ],
+  features: { stock: true, loans: false },
 }
 
 const COMPUTER: DeptProfile = {
@@ -154,6 +157,7 @@ const COMPUTER: DeptProfile = {
     { value: 'warranty_soon', label: `Warranty ends in ${SOON_DAYS} days` },
     { value: 'warranty_expired', label: 'Warranty expired' },
   ],
+  features: { stock: false, loans: true },
 }
 
 /** Which layout a department uses is decided by its code (AIRCRAFT, CLINIC, COMPLAB). */

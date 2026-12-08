@@ -1,8 +1,9 @@
 import Link from 'next/link'
 import { requireProfile } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
+import { profileFor } from '@/lib/department-profiles'
 import { DepartmentView, Overview } from './views'
-import type { Department, Equipment } from '@/lib/types'
+import type { Department, Equipment, OpenLoan } from '@/lib/types'
 
 export const metadata = { title: 'Dashboard' }
 
@@ -34,6 +35,19 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   }
   const [items, logs] = await Promise.all([itemsQuery, logsQuery])
   const equipment = (items.data ?? []) as Equipment[]
+
+  // Open loans, for the departments that lend tools or devices.
+  let loans: OpenLoan[] = []
+  if (selected && profileFor(selected.code).features.loans) {
+    const { data } = await supabase
+      .from('loans')
+      .select('id, borrower, quantity, due_date, borrowed_at, equipment:equipment(name)')
+      .eq('department_id', selected.id)
+      .is('returned_at', null)
+      .order('borrowed_at', { ascending: false })
+      .limit(500)
+    loans = (data ?? []) as unknown as OpenLoan[]
+  }
   const activity = (logs.data ?? []) as Log[]
 
   return (
@@ -51,7 +65,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       )}
 
       {selected ? (
-        <DepartmentView dept={selected} items={equipment} />
+        <DepartmentView dept={selected} items={equipment} loans={loans} />
       ) : isAdmin ? (
         <Overview departments={departments} items={equipment} />
       ) : (

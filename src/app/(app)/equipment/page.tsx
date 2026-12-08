@@ -51,6 +51,18 @@ export default async function EquipmentPage({ searchParams }: { searchParams: Pr
   const { data, count } = await ordered.range(from, from + PAGE_SIZE - 1)
 
   const items = (data ?? []) as Equipment[]
+
+  // Units currently out on loan (only departments that lend things).
+  if (view?.features.loans && items.length) {
+    const { data: out } = await supabase
+      .from('loans')
+      .select('equipment_id, quantity')
+      .is('returned_at', null)
+      .in('equipment_id', items.map((i) => i.id))
+    const sums = new Map<string, number>()
+    for (const l of out ?? []) sums.set(l.equipment_id, (sums.get(l.equipment_id) ?? 0) + l.quantity)
+    for (const i of items) i.on_loan = sums.get(i.id) ?? 0
+  }
   const total = count ?? 0
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE))
 
@@ -76,6 +88,7 @@ export default async function EquipmentPage({ searchParams }: { searchParams: Pr
         </div>
         <div className="right inline">
           <Link className="btn ghost" href={isAdmin && activeDept ? `/equipment/import?dept=${activeDept.id}` : '/equipment/import'}>Import</Link>
+          <Link className="btn ghost" href={isAdmin && activeDept ? `/equipment/print?dept=${activeDept.id}` : '/equipment/print'}>Print form</Link>
           <a className="btn ghost" href={exportHref}>Export CSV</a>
           <Link className="btn" href={addHref}>+ Add {view?.itemWord ?? 'item'}</Link>
         </div>
@@ -124,7 +137,13 @@ export default async function EquipmentPage({ searchParams }: { searchParams: Pr
             {items.map((it) => (
               <tr key={it.id}>
                 {columns.map((c) => <td key={c.label}>{c.render(it)}</td>)}
-                <td><Link href={`/equipment/${it.id}`}>Edit</Link></td>
+                <td>
+                  <div className="inline">
+                    {view?.features.stock && <Link href={`/equipment/${it.id}/stock`}>Stock</Link>}
+                    {view?.features.loans && <Link href={`/equipment/${it.id}/borrow`}>Borrow</Link>}
+                    <Link href={`/equipment/${it.id}`}>Edit</Link>
+                  </div>
+                </td>
               </tr>
             ))}
             {items.length === 0 && (

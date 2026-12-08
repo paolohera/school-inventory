@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { NEEDS_ATTENTION, STATUSES, statusLabel } from '@/lib/constants'
 import { SOON_DAYS, daysUntil } from '@/lib/alerts'
 import { profileFor } from '@/lib/department-profiles'
-import type { Department, Equipment } from '@/lib/types'
+import type { Department, Equipment, OpenLoan } from '@/lib/types'
 
 const PANELS = { gridTemplateColumns: 'repeat(auto-fit,minmax(320px,1fr))' }
 
@@ -90,8 +90,45 @@ const countBy = (items: Equipment[], key: (e: Equipment) => string | null | unde
 const sum = (items: Equipment[]) => items.reduce((n, i) => n + i.quantity, 0)
 const within = (date: string | null) => { const d = daysUntil(date); return d != null && d <= SOON_DAYS }
 
+/* ───────── Borrowing (Aircraft & Computer labs) ───────── */
+const isOverdue = (l: OpenLoan) => !!l.due_date && (daysUntil(l.due_date) ?? 0) < 0
+
+function LoanStats({ dept, loans }: { dept: Department; loans: OpenLoan[] }) {
+  return (
+    <>
+      <Stat n={loans.reduce((n, l) => n + l.quantity, 0)} label="Units on loan" href={`/loans?dept=${dept.id}`} />
+      <Stat n={loans.filter(isOverdue).length} label="Overdue returns" tone="bad" href={`/loans?dept=${dept.id}&view=overdue`} />
+    </>
+  )
+}
+
+function LoanList({ dept, loans }: { dept: Department; loans: OpenLoan[] }) {
+  // overdue first, then soonest due, then loans with no due date
+  const sorted = [...loans].sort((a, b) => (a.due_date ?? '9999').localeCompare(b.due_date ?? '9999'))
+  return (
+    <div className="card">
+      <div className="row" style={{ marginBottom: 8 }}>
+        <h2 style={{ margin: 0 }}>Borrowed now</h2>
+        <Link className="right" href={`/loans?dept=${dept.id}`}>View all →</Link>
+      </div>
+      {sorted.length === 0 ? <p className="muted">Nothing is out on loan.</p> : (
+        <table>
+          <tbody>
+            {sorted.slice(0, 8).map((l) => (
+              <tr key={l.id}>
+                <td>{l.equipment?.name}<div className="muted">{l.borrower}{l.quantity > 1 ? ` · ${l.quantity} units` : ''}</div></td>
+                <td>{l.due_date ? (isOverdue(l) ? <span className="badge badge-condemned">Overdue {l.due_date}</span> : `Due ${l.due_date}`) : <span className="muted">No due date</span>}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </div>
+  )
+}
+
 /* ───────── Aircraft Laboratory: tools, condition, calibration ───────── */
-function AircraftView({ dept, items }: { dept: Department; items: Equipment[] }) {
+function AircraftView({ dept, items, loans }: { dept: Department; items: Equipment[]; loans: OpenLoan[] }) {
   const base = `/equipment?dept=${dept.id}`
   const attention = items.filter((i) => NEEDS_ATTENTION.includes(i.status))
   return (
@@ -101,8 +138,10 @@ function AircraftView({ dept, items }: { dept: Department; items: Equipment[] })
         <Stat n={sum(items)} label="Total quantity" />
         <Stat n={attention.length} label="Need attention" tone="warn" href={`${base}&alert=attention`} />
         <Stat n={items.filter((i) => i.status === 'for_calibration').length} label="For calibration" href={`${base}&status=for_calibration`} />
+        <LoanStats dept={dept} loans={loans} />
       </div>
       <div className="grid" style={PANELS}>
+        <LoanList dept={dept} loans={loans} />
         <ConditionCard items={items} />
         <Breakdown title="By category" rows={countBy(items, (e) => e.category).slice(0, 8)} />
         <ItemList title="Needs attention" items={attention} empty="Every tool is serviceable." href={`${base}&alert=attention`}
@@ -145,7 +184,7 @@ function ClinicView({ dept, items }: { dept: Department; items: Equipment[] }) {
 }
 
 /* ───────── Computer Laboratory: devices, warranty, rooms ───────── */
-function ComputerView({ dept, items }: { dept: Department; items: Equipment[] }) {
+function ComputerView({ dept, items, loans }: { dept: Department; items: Equipment[]; loans: OpenLoan[] }) {
   const base = `/equipment?dept=${dept.id}`
   const attention = items.filter((i) => NEEDS_ATTENTION.includes(i.status))
   const wExpired = items.filter((i) => (daysUntil(i.warranty_until) ?? 1) < 0)
@@ -161,8 +200,10 @@ function ComputerView({ dept, items }: { dept: Department; items: Equipment[] })
         <Stat n={attention.length} label="Need repair / attention" tone="warn" href={`${base}&alert=attention`} />
         <Stat n={wSoon.length} label={`Warranty ends in ${SOON_DAYS} days`} tone="warn" href={`${base}&alert=warranty_soon`} />
         <Stat n={wExpired.length} label="Warranty expired" tone="bad" href={`${base}&alert=warranty_expired`} />
+        <LoanStats dept={dept} loans={loans} />
       </div>
       <div className="grid" style={PANELS}>
+        <LoanList dept={dept} loans={loans} />
         <Breakdown title="By device type" rows={countBy(items, (e) => e.item_type)} />
         <Breakdown title="By lab / room" rows={countBy(items, (e) => e.room).slice(0, 8)} />
         <ConditionCard items={items} />
@@ -176,11 +217,11 @@ function ComputerView({ dept, items }: { dept: Department; items: Equipment[] })
   )
 }
 
-export function DepartmentView({ dept, items }: { dept: Department; items: Equipment[] }) {
+export function DepartmentView({ dept, items, loans = [] }: { dept: Department; items: Equipment[]; loans?: OpenLoan[] }) {
   const key = profileFor(dept.code).key
   if (key === 'clinic') return <ClinicView dept={dept} items={items} />
-  if (key === 'computer') return <ComputerView dept={dept} items={items} />
-  return <AircraftView dept={dept} items={items} />
+  if (key === 'computer') return <ComputerView dept={dept} items={items} loans={loans} />
+  return <AircraftView dept={dept} items={items} loans={loans} />
 }
 
 /* ───────── Admin overview: every department at a glance ───────── */

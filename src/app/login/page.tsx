@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation'
 import { getCurrentProfile } from '@/lib/auth'
 import { signIn } from './actions'
 import { Flash } from '@/components/flash'
+import { Icon } from '@/components/ui/icon'
 
 export const metadata = { title: 'Sign in' }
 
@@ -17,10 +18,13 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
 
   return (
     <main className="login">
-      <form action={signIn} className="card">
-        <div>
-          <h1>School Inventory</h1>
-          <p className="sub">Sign in to continue</p>
+      <form action={signIn} className="card login-card">
+        <div className="login-brand">
+          <span className="logo-mark"><Icon name="package" size={22} /></span>
+          <div>
+            <h1>School Inventory</h1>
+            <p className="sub">Sign in to continue</p>
+          </div>
         </div>
         <Flash error={error ? (ERRORS[error] ?? 'Could not sign in.') : undefined} />
         <input name="email" type="email" placeholder="Email" required autoComplete="username" />
