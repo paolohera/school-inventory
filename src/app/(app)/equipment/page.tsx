@@ -75,6 +75,7 @@ export default async function EquipmentPage({ searchParams }: { searchParams: Pr
           </p>
         </div>
         <div className="right inline">
+          <Link className="btn ghost" href={isAdmin && activeDept ? `/equipment/import?dept=${activeDept.id}` : '/equipment/import'}>Import</Link>
           <a className="btn ghost" href={exportHref}>Export CSV</a>
           <Link className="btn" href={addHref}>+ Add {view?.itemWord ?? 'item'}</Link>
         </div>

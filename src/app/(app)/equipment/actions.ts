@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation'
 import { requireAdmin, requireProfile } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { profileFor } from '@/lib/department-profiles'
-import { str } from '@/lib/utils'
+import { normalizeUnit, str } from '@/lib/utils'
 
 export async function saveEquipment(formData: FormData) {
   const profile = await requireProfile()
@@ -37,7 +37,7 @@ export async function saveEquipment(formData: FormData) {
   row.attributes = attrs
   if (!row.name) fail('Item name is required.')
   if (row.quantity == null) row.quantity = 0
-  if (!row.unit) row.unit = 'PC'
+  row.unit = normalizeUnit(row.unit as string | null) || 'PCS'
   if ('status' in row && !row.status) row.status = 'serviceable'
 
   const { error } = id
