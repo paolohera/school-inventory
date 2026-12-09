@@ -1,82 +1,24 @@
 import Link from 'next/link'
-import type { ReactNode } from 'react'
-import { NEEDS_ATTENTION, STATUSES, statusLabel } from '@/lib/constants'
+import { NEEDS_ATTENTION, STATUSES } from '@/lib/constants'
 import { SOON_DAYS, daysUntil } from '@/lib/alerts'
 import { profileFor } from '@/lib/department-profiles'
+import { StatCard } from '@/components/ui/stat-card'
+import { DashboardCard } from '@/components/ui/dashboard-card'
+import { DonutChart } from '@/components/ui/donut-chart'
+import { BarList } from '@/components/ui/bar-list'
+import { EmptyState } from '@/components/ui/empty-state'
+import { Pill, StatusBadge } from '@/components/ui/status-badge'
+import { Icon, type IconName } from '@/components/ui/icon'
 import type { Department, Equipment, OpenLoan } from '@/lib/types'
 
-const PANELS = { gridTemplateColumns: 'repeat(auto-fit,minmax(320px,1fr))' }
-
-function Stat({ n, label, href, tone }: { n: number | string; label: string; href?: string; tone?: 'warn' | 'bad' }) {
-  const color = tone === 'bad' ? 'var(--bad)' : tone === 'warn' ? 'var(--warn)' : undefined
-  const body = (
-    <>
-      <div className="n" style={{ color }}>{n}</div>
-      <div className="l">{label}</div>
-    </>
-  )
-  return href ? (
-    <Link href={href} className="card stat" style={{ display: 'block', color: 'inherit', textDecoration: 'none' }}>{body}</Link>
-  ) : (
-    <div className="card stat">{body}</div>
-  )
-}
-
-function Breakdown({ title, rows }: { title: string; rows: [string, number][] }) {
-  return (
-    <div className="card">
-      <h2>{title}</h2>
-      <table>
-        <tbody>
-          {rows.map(([k, n]) => (<tr key={k}><td>{k}</td><td>{n}</td></tr>))}
-          {rows.length === 0 && <tr><td className="muted">Nothing yet.</td></tr>}
-        </tbody>
-      </table>
-    </div>
-  )
-}
-
-function ConditionCard({ items }: { items: Equipment[] }) {
-  return (
-    <div className="card">
-      <h2>By condition</h2>
-      <table>
-        <tbody>
-          {STATUSES.map(([v, l]) => (
-            <tr key={v}>
-              <td><span className={`badge badge-${v}`}>{l}</span></td>
-              <td>{items.filter((i) => i.status === v).length}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  )
-}
-
-function ItemList({ title, items, right, empty, href }: {
-  title: string; items: Equipment[]; right: (e: Equipment) => ReactNode; empty: string; href?: string
-}) {
-  return (
-    <div className="card">
-      <div className="row" style={{ marginBottom: 8 }}>
-        <h2 style={{ margin: 0 }}>{title}</h2>
-        {href && <Link className="right" href={href}>View all →</Link>}
-      </div>
-      {items.length === 0 ? <p className="muted">{empty}</p> : (
-        <table>
-          <tbody>
-            {items.slice(0, 8).map((e) => (
-              <tr key={e.id}>
-                <td><Link href={`/equipment/${e.id}`}>{e.name}</Link></td>
-                <td>{right(e)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-    </div>
-  )
+const CONDITION_COLOR: Record<string, string> = {
+  serviceable: '#16A36A',
+  for_repair: '#E5803A',
+  for_calibration: '#E9A23B',
+  partial: '#B5651D',
+  condemned: '#E05252',
+  instructional: '#5585D8',
+  display: '#9DB7E8',
 }
 
 const countBy = (items: Equipment[], key: (e: Equipment) => string | null | undefined): [string, number][] => {
@@ -89,63 +31,120 @@ const countBy = (items: Equipment[], key: (e: Equipment) => string | null | unde
 }
 const sum = (items: Equipment[]) => items.reduce((n, i) => n + i.quantity, 0)
 const within = (date: string | null) => { const d = daysUntil(date); return d != null && d <= SOON_DAYS }
+const shortDate = (d: string | null) =>
+  d ? new Date(d.length === 10 ? `${d}T00:00:00` : d).toLocaleDateString('en-PH', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'
 
-/* ───────── Borrowing (Aircraft & Computer labs) ───────── */
+/* ───────── shared cards ───────── */
+function ConditionCard({ items }: { items: Equipment[] }) {
+  return (
+    <DashboardCard title="Inventory condition">
+      <DonutChart
+        centerLabel="items"
+        segments={STATUSES.map(([v, l]) => ({ label: l, value: items.filter((i) => i.status === v).length, color: CONDITION_COLOR[v] }))}
+      />
+    </DashboardCard>
+  )
+}
+
+const SEVERITY = ['condemned', 'partial', 'for_repair', 'for_calibration']
+
+function AttentionCard({ items, href }: { items: Equipment[]; href: string }) {
+  const rows = items
+    .filter((i) => NEEDS_ATTENTION.includes(i.status))
+    .sort((a, b) => SEVERITY.indexOf(a.status) - SEVERITY.indexOf(b.status))
+  return (
+    <DashboardCard title="Needs attention" action={{ label: rows.length ? `View all (${rows.length})` : 'View all', href }}>
+      {rows.length === 0 ? (
+        <EmptyState title="Nothing needs attention" hint="Every item is in working order." />
+      ) : (
+        <ul className="list">
+          {rows.slice(0, 6).map((e) => (
+            <li key={e.id}>
+              <div>
+                <Link href={`/equipment/${e.id}`}>{e.name}</Link>
+                {(e.description || e.category) && <div className="sub-line">{e.description || e.category}</div>}
+              </div>
+              <StatusBadge status={e.status} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </DashboardCard>
+  )
+}
+
+/* ───────── borrowing (Aircraft & Computer labs) ───────── */
 const isOverdue = (l: OpenLoan) => !!l.due_date && (daysUntil(l.due_date) ?? 0) < 0
 
-function LoanStats({ dept, loans }: { dept: Department; loans: OpenLoan[] }) {
+function LoanKpis({ dept, loans }: { dept: Department; loans: OpenLoan[] }) {
+  const overdue = loans.filter(isOverdue).length
   return (
     <>
-      <Stat n={loans.reduce((n, l) => n + l.quantity, 0)} label="Units on loan" href={`/loans?dept=${dept.id}`} />
-      <Stat n={loans.filter(isOverdue).length} label="Overdue returns" tone="bad" href={`/loans?dept=${dept.id}&view=overdue`} />
+      <StatCard label="Currently borrowed" value={loans.reduce((n, l) => n + l.quantity, 0)} icon="repeat" href={`/loans?dept=${dept.id}`} />
+      <StatCard label="Overdue returns" value={overdue} icon="clock" tone={overdue > 0 ? 'bad' : undefined} href={`/loans?dept=${dept.id}&view=overdue`} />
     </>
   )
 }
 
-function LoanList({ dept, loans }: { dept: Department; loans: OpenLoan[] }) {
-  // overdue first, then soonest due, then loans with no due date
+function loanStatus(l: OpenLoan) {
+  const d = daysUntil(l.due_date)
+  if (d != null && d < 0) return <Pill tone="danger">Overdue</Pill>
+  if (d != null && d <= 3) return <Pill tone="warning">Due soon</Pill>
+  return <Pill tone="info">On loan</Pill>
+}
+
+function BorrowedCard({ dept, loans }: { dept: Department; loans: OpenLoan[] }) {
+  // soonest due first; loans with no due date last
   const sorted = [...loans].sort((a, b) => (a.due_date ?? '9999').localeCompare(b.due_date ?? '9999'))
   return (
-    <div className="card">
-      <div className="row" style={{ marginBottom: 8 }}>
-        <h2 style={{ margin: 0 }}>Borrowed now</h2>
-        <Link className="right" href={`/loans?dept=${dept.id}`}>View all →</Link>
-      </div>
-      {sorted.length === 0 ? <p className="muted">Nothing is out on loan.</p> : (
-        <table>
-          <tbody>
-            {sorted.slice(0, 8).map((l) => (
-              <tr key={l.id}>
-                <td>{l.equipment?.name}<div className="muted">{l.borrower}{l.quantity > 1 ? ` · ${l.quantity} units` : ''}</div></td>
-                <td>{l.due_date ? (isOverdue(l) ? <span className="badge badge-condemned">Overdue {l.due_date}</span> : `Due ${l.due_date}`) : <span className="muted">No due date</span>}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+    <DashboardCard title="Borrowed equipment" action={{ label: 'View all', href: `/loans?dept=${dept.id}` }}>
+      {sorted.length === 0 ? (
+        <EmptyState icon="repeat" title="No equipment is currently borrowed." />
+      ) : (
+        <div className="scroll">
+          <table>
+            <thead><tr><th>Equipment</th><th>Borrower</th><th>Borrowed</th><th>Due</th><th>Status</th></tr></thead>
+            <tbody>
+              {sorted.slice(0, 6).map((l) => (
+                <tr key={l.id}>
+                  <td><strong>{l.equipment?.name}</strong>{l.quantity > 1 && <div className="sub-line">{l.quantity} units</div>}</td>
+                  <td>{l.borrower}</td>
+                  <td>{shortDate(l.borrowed_at)}</td>
+                  <td>{shortDate(l.due_date)}</td>
+                  <td>{loanStatus(l)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
-    </div>
+    </DashboardCard>
   )
 }
 
-/* ───────── Aircraft Laboratory: tools, condition, calibration ───────── */
+/* ───────── Aircraft Laboratory ───────── */
 function AircraftView({ dept, items, loans }: { dept: Department; items: Equipment[]; loans: OpenLoan[] }) {
   const base = `/equipment?dept=${dept.id}`
   const attention = items.filter((i) => NEEDS_ATTENTION.includes(i.status))
+  const calibration = items.filter((i) => i.status === 'for_calibration').length
   return (
     <>
-      <div className="grid">
-        <Stat n={items.length} label="Line items" href={base} />
-        <Stat n={sum(items)} label="Total quantity" />
-        <Stat n={attention.length} label="Need attention" tone="warn" href={`${base}&alert=attention`} />
-        <Stat n={items.filter((i) => i.status === 'for_calibration').length} label="For calibration" href={`${base}&status=for_calibration`} />
-        <LoanStats dept={dept} loans={loans} />
+      <div className="kpi-grid">
+        <StatCard label="Total items" value={items.length} icon="package" href={base} />
+        <StatCard label="Total quantity" value={sum(items)} icon="layers" />
+        <StatCard label="Needs attention" value={attention.length} icon="alert" tone={attention.length ? 'warn' : undefined} href={`${base}&alert=attention`} />
+        <StatCard label="For calibration" value={calibration} icon="gauge" tone={calibration ? 'warn' : undefined} href={`${base}&status=for_calibration`} />
+        <LoanKpis dept={dept} loans={loans} />
       </div>
-      <div className="grid" style={PANELS}>
-        <LoanList dept={dept} loans={loans} />
+      <div className="dash-grid">
         <ConditionCard items={items} />
-        <Breakdown title="By category" rows={countBy(items, (e) => e.category).slice(0, 8)} />
-        <ItemList title="Needs attention" items={attention} empty="Every tool is serviceable." href={`${base}&alert=attention`}
-          right={(e) => <span className={`badge badge-${e.status}`}>{statusLabel(e.status)}</span>} />
+        <DashboardCard title="Inventory by category">
+          <BarList rows={countBy(items, (e) => e.category).slice(0, 8)} />
+        </DashboardCard>
+      </div>
+      <div className="dash-grid">
+        <BorrowedCard dept={dept} loans={loans} />
+        <AttentionCard items={items} href={`${base}&alert=attention`} />
       </div>
     </>
   )
@@ -161,23 +160,69 @@ function ClinicView({ dept, items }: { dept: Department; items: Equipment[] }) {
   const watch = items
     .filter((i) => within(i.expiry_date))
     .sort((a, b) => (daysUntil(a.expiry_date) ?? 0) - (daysUntil(b.expiry_date) ?? 0))
+  const restock = [...out, ...low]
   return (
     <>
-      <div className="grid">
-        <Stat n={items.length} label="Supply items" href={base} />
-        <Stat n={low.length} label="Low stock" tone="warn" href={`${base}&alert=low`} />
-        <Stat n={out.length} label="Out of stock" tone="bad" href={`${base}&alert=out`} />
-        <Stat n={soon.length} label={`Expiring in ${SOON_DAYS} days`} tone="warn" href={`${base}&alert=expiring`} />
-        <Stat n={expired.length} label="Expired" tone="bad" href={`${base}&alert=expired`} />
+      <div className="kpi-grid">
+        <StatCard label="Supply items" value={items.length} icon="package" href={base} />
+        <StatCard label="Low stock" value={low.length} icon="alert" tone={low.length ? 'warn' : undefined} href={`${base}&alert=low`} />
+        <StatCard label="Out of stock" value={out.length} icon="ban" tone={out.length ? 'bad' : undefined} href={`${base}&alert=out`} />
+        <StatCard label={`Expiring in ${SOON_DAYS} days`} value={soon.length} icon="calendar" tone={soon.length ? 'warn' : undefined} href={`${base}&alert=expiring`} />
+        <StatCard label="Expired" value={expired.length} icon="calendar" tone={expired.length ? 'bad' : undefined} href={`${base}&alert=expired`} />
       </div>
-      <div className="grid" style={PANELS}>
-        <ItemList title="Needs restocking" items={[...out, ...low]} empty="Everything is above its reorder level."
-          href={`${base}&alert=low`}
-          right={(e) => (e.quantity === 0 ? <span className="badge badge-condemned">Out</span> : `${e.quantity} ${e.unit} left (reorder at ${e.reorder_level})`)} />
-        <ItemList title="Expiry watch" items={watch} empty={`Nothing expires in the next ${SOON_DAYS} days.`}
-          href={`${base}&alert=expiring`}
-          right={(e) => { const d = daysUntil(e.expiry_date)!; return d < 0 ? <span className="badge badge-condemned">Expired {e.expiry_date}</span> : `${e.expiry_date} (${d}d)` }} />
-        <Breakdown title="By type" rows={countBy(items, (e) => e.item_type)} />
+      <div className="dash-grid">
+        <DashboardCard title="Stock levels">
+          <DonutChart
+            centerLabel="items"
+            segments={[
+              { label: 'In stock', value: items.length - out.length - low.length, color: '#16A36A' },
+              { label: 'Low stock', value: low.length, color: '#E9A23B' },
+              { label: 'Out of stock', value: out.length, color: '#E05252' },
+            ]}
+          />
+        </DashboardCard>
+        <DashboardCard title="Supplies by type">
+          <BarList rows={countBy(items, (e) => e.item_type)} />
+        </DashboardCard>
+      </div>
+      <div className="dash-grid">
+        <DashboardCard title="Needs restocking" action={{ label: restock.length ? `View all (${restock.length})` : 'View all', href: `${base}&alert=low` }}>
+          {restock.length === 0 ? (
+            <EmptyState title="Everything is stocked" hint="All items are above their reorder level." />
+          ) : (
+            <ul className="list">
+              {restock.slice(0, 6).map((e) => (
+                <li key={e.id}>
+                  <div>
+                    <Link href={`/equipment/${e.id}/stock`}>{e.name}</Link>
+                    <div className="sub-line">{e.quantity === 0 ? 'None left' : `${e.quantity} ${e.unit} left · reorder at ${e.reorder_level}`}</div>
+                  </div>
+                  {e.quantity === 0 ? <Pill tone="danger">Out of stock</Pill> : <Pill tone="warning">Low stock</Pill>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </DashboardCard>
+        <DashboardCard title="Expiry watch" action={{ label: watch.length ? `View all (${watch.length})` : 'View all', href: `${base}&alert=expiring` }}>
+          {watch.length === 0 ? (
+            <EmptyState icon="calendar" title="Nothing is about to expire" hint={`No items expire in the next ${SOON_DAYS} days.`} />
+          ) : (
+            <ul className="list">
+              {watch.slice(0, 6).map((e) => {
+                const d = daysUntil(e.expiry_date)!
+                return (
+                  <li key={e.id}>
+                    <div>
+                      <Link href={`/equipment/${e.id}`}>{e.name}</Link>
+                      <div className="sub-line">{[e.attributes?.batch_no && `Batch ${e.attributes.batch_no}`, shortDate(e.expiry_date)].filter(Boolean).join(' · ')}</div>
+                    </div>
+                    {d < 0 ? <Pill tone="danger">Expired</Pill> : <Pill tone="warning">in {d}d</Pill>}
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </DashboardCard>
       </div>
     </>
   )
@@ -194,24 +239,48 @@ function ComputerView({ dept, items, loans }: { dept: Department; items: Equipme
     .sort((a, b) => (daysUntil(a.warranty_until) ?? 0) - (daysUntil(b.warranty_until) ?? 0))
   return (
     <>
-      <div className="grid">
-        <Stat n={items.length} label="Device records" href={base} />
-        <Stat n={sum(items)} label="Total units" />
-        <Stat n={attention.length} label="Need repair / attention" tone="warn" href={`${base}&alert=attention`} />
-        <Stat n={wSoon.length} label={`Warranty ends in ${SOON_DAYS} days`} tone="warn" href={`${base}&alert=warranty_soon`} />
-        <Stat n={wExpired.length} label="Warranty expired" tone="bad" href={`${base}&alert=warranty_expired`} />
-        <LoanStats dept={dept} loans={loans} />
+      <div className="kpi-grid">
+        <StatCard label="Device records" value={items.length} icon="monitor" href={base} />
+        <StatCard label="Total units" value={sum(items)} icon="layers" />
+        <StatCard label="Need repair / attention" value={attention.length} icon="alert" tone={attention.length ? 'warn' : undefined} href={`${base}&alert=attention`} />
+        <StatCard label={`Warranty ends in ${SOON_DAYS} days`} value={wSoon.length} icon="shield" tone={wSoon.length ? 'warn' : undefined} href={`${base}&alert=warranty_soon`} />
+        <StatCard label="Warranty expired" value={wExpired.length} icon="shield" tone={wExpired.length ? 'bad' : undefined} href={`${base}&alert=warranty_expired`} />
+        <LoanKpis dept={dept} loans={loans} />
       </div>
-      <div className="grid" style={PANELS}>
-        <LoanList dept={dept} loans={loans} />
-        <Breakdown title="By device type" rows={countBy(items, (e) => e.item_type)} />
-        <Breakdown title="By lab / room" rows={countBy(items, (e) => e.room).slice(0, 8)} />
+      <div className="dash-grid">
         <ConditionCard items={items} />
-        <ItemList title="Needs attention" items={attention} empty="All devices are in working order." href={`${base}&alert=attention`}
-          right={(e) => <span className={`badge badge-${e.status}`}>{statusLabel(e.status)}</span>} />
-        <ItemList title="Warranty watch" items={watch} empty={`No warranties end in the next ${SOON_DAYS} days.`}
-          href={`${base}&alert=warranty_soon`}
-          right={(e) => { const d = daysUntil(e.warranty_until)!; return d < 0 ? <span className="badge badge-condemned">Expired</span> : `${e.warranty_until} (${d}d)` }} />
+        <DashboardCard title="Devices by type">
+          <BarList rows={countBy(items, (e) => e.item_type)} />
+        </DashboardCard>
+      </div>
+      <div className="dash-grid">
+        <BorrowedCard dept={dept} loans={loans} />
+        <AttentionCard items={items} href={`${base}&alert=attention`} />
+      </div>
+      <div className="dash-grid">
+        <DashboardCard title="Devices by lab / room">
+          <BarList rows={countBy(items, (e) => e.room).slice(0, 8)} />
+        </DashboardCard>
+        <DashboardCard title="Warranty watch" action={{ label: watch.length ? `View all (${watch.length})` : 'View all', href: `${base}&alert=warranty_soon` }}>
+          {watch.length === 0 ? (
+            <EmptyState icon="shield" title="No warranties ending soon" hint={`None end in the next ${SOON_DAYS} days.`} />
+          ) : (
+            <ul className="list">
+              {watch.slice(0, 6).map((e) => {
+                const d = daysUntil(e.warranty_until)!
+                return (
+                  <li key={e.id}>
+                    <div>
+                      <Link href={`/equipment/${e.id}`}>{e.name}</Link>
+                      <div className="sub-line">{shortDate(e.warranty_until)}</div>
+                    </div>
+                    {d < 0 ? <Pill tone="danger">Expired</Pill> : <Pill tone="warning">in {d}d</Pill>}
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </DashboardCard>
       </div>
     </>
   )
@@ -236,37 +305,43 @@ const ALERT_HINT: Record<string, string> = {
   computer: 'repairs / warranty',
   aircraft: 'repair / calibration / condemned',
 }
+const DEPT_ICON: Record<string, IconName> = { aircraft: 'wrench', clinic: 'package', computer: 'monitor' }
 
 export function Overview({ departments, items }: { departments: Department[]; items: Equipment[] }) {
   const rows = departments.map((d) => {
     const list = items.filter((i) => i.department_id === d.id)
     return { d, count: list.length, qty: sum(list), alerts: alertCount(d.code, list) }
   })
+  const attention = rows.reduce((n, r) => n + r.alerts, 0)
   return (
     <>
-      <div className="grid">
-        <Stat n={items.length} label="Line items (all departments)" />
-        <Stat n={sum(items)} label="Total quantity" />
-        <Stat n={rows.reduce((n, r) => n + r.alerts, 0)} label="Items needing attention" tone="warn" />
+      <div className="kpi-grid">
+        <StatCard label="Total items (all departments)" value={items.length} icon="package" />
+        <StatCard label="Total quantity" value={sum(items)} icon="layers" />
+        <StatCard label="Items needing attention" value={attention} icon="alert" tone={attention ? 'warn' : undefined} />
       </div>
-      <div className="card scroll">
-        <h2>Departments</h2>
-        <table>
-          <thead><tr><th>Department</th><th>Items</th><th>Qty</th><th>Needs attention</th></tr></thead>
-          <tbody>
-            {rows.map(({ d, count, qty, alerts }) => (
-              <tr key={d.id}>
-                <td><Link href={`/dashboard?dept=${d.code}`}>{d.name}</Link></td>
-                <td>{count}</td>
-                <td>{qty}</td>
-                <td>
-                  {alerts}
-                  <span className="muted"> {ALERT_HINT[profileFor(d.code).key]}</span>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <h2 className="section-title">Departments</h2>
+      <div className="dept-grid">
+        {rows.map(({ d, count, qty, alerts }) => {
+          const key = profileFor(d.code).key
+          return (
+            <Link key={d.id} href={`/dashboard?dept=${d.code}`} className="card dept-card">
+              <div className="dept-head">
+                <span className="kpi-chip"><Icon name={DEPT_ICON[key]} size={18} /></span>
+                <div>
+                  <div className="dept-name">{d.name}</div>
+                  {d.description && <div className="dept-sub">{d.description}</div>}
+                </div>
+              </div>
+              <div className="dept-stats">
+                <div><div className="v">{count}</div><div className="l">Items</div></div>
+                <div><div className="v">{qty}</div><div className="l">Units</div></div>
+                <div><div className="v" style={alerts ? { color: '#BF5E1F' } : undefined}>{alerts}</div><div className="l">Attention</div></div>
+              </div>
+              <div className="dept-foot"><span>{ALERT_HINT[key]}</span><span>Open dashboard →</span></div>
+            </Link>
+          )
+        })}
       </div>
     </>
   )

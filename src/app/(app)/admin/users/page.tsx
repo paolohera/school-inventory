@@ -4,6 +4,7 @@ import { Flash } from '@/components/flash'
 import { ConfirmButton } from '@/components/confirm-button'
 import { createUser, deleteUser, updateUser } from './actions'
 import type { Department } from '@/lib/types'
+import { PageHeader } from '@/components/ui/page-header'
 
 export const metadata = { title: 'Users' }
 
@@ -28,8 +29,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <h1>Users</h1>
-      <p className="sub">Create administrators and staff in charge, and assign each staff member to a department.</p>
+      <PageHeader title="Users" description="Create administrators and staff in charge, and assign each staff member to a department." />
       <Flash msg={msg} error={error} />
 
       <form action={createUser} className="card form">

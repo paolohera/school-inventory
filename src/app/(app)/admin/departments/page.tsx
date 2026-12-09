@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import { Flash } from '@/components/flash'
 import { ConfirmButton } from '@/components/confirm-button'
 import { createDepartment, deleteDepartment, updateDepartment } from './actions'
+import { PageHeader } from '@/components/ui/page-header'
 
 export const metadata = { title: 'Departments' }
 
@@ -16,8 +17,7 @@ export default async function DepartmentsPage({ searchParams }: { searchParams: 
 
   return (
     <>
-      <h1>Departments</h1>
-      <p className="sub">Each staff member in charge only sees and manages the equipment of their own department.</p>
+      <PageHeader title="Departments" description="Each staff member in charge only sees and manages the equipment of their own department." />
       <Flash msg={msg} error={error} />
 
       <form action={createDepartment} className="card form">

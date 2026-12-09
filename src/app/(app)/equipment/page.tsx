@@ -5,6 +5,12 @@ import { STATUSES } from '@/lib/constants'
 import { applyAlert } from '@/lib/alerts'
 import { GENERIC_COLUMNS, profileFor } from '@/lib/department-profiles'
 import { Flash } from '@/components/flash'
+import { PageHeader } from '@/components/ui/page-header'
+import { Tabs } from '@/components/ui/tabs'
+import { SearchField } from '@/components/ui/search-field'
+import { TableCard } from '@/components/ui/table-card'
+import { EmptyState } from '@/components/ui/empty-state'
+import { Pagination } from '@/components/ui/pagination'
 import type { Department, Equipment } from '@/lib/types'
 
 export const metadata = { title: 'Equipment' }
@@ -77,55 +83,57 @@ export default async function EquipmentPage({ searchParams }: { searchParams: Pr
   ).toString()}`
   const addHref = isAdmin && activeDept ? `/equipment/new?dept=${activeDept.id}` : '/equipment/new'
 
+  const clearHref = isAdmin && activeDept ? `/equipment?dept=${activeDept.id}` : '/equipment'
+  const filtered = !!(sp.q || sp.status || sp.alert || showArchived)
+
   return (
     <>
-      <div className="row">
-        <div>
-          <h1>{view ? view.navLabel : 'Equipment'}</h1>
-          <p className="sub" style={{ margin: 0 }}>
-            {activeDept ? `${activeDept.name} · ` : ''}{total} {showArchived ? 'archived ' : ''}item{total === 1 ? '' : 's'}
-          </p>
-        </div>
-        <div className="right inline">
-          <Link className="btn ghost" href={isAdmin && activeDept ? `/equipment/import?dept=${activeDept.id}` : '/equipment/import'}>Import</Link>
-          <Link className="btn ghost" href={isAdmin && activeDept ? `/equipment/print?dept=${activeDept.id}` : '/equipment/print'}>Print form</Link>
-          <a className="btn ghost" href={exportHref}>Export CSV</a>
-          <Link className="btn" href={addHref}>+ Add {view?.itemWord ?? 'item'}</Link>
-        </div>
-      </div>
+      <PageHeader
+        title={view ? view.navLabel : 'Equipment'}
+        description={`${activeDept ? `${activeDept.name} · ` : ''}${total.toLocaleString('en-US')} ${showArchived ? 'archived ' : ''}item${total === 1 ? '' : 's'}`}
+        actions={
+          <>
+            <Link className="btn ghost" href={isAdmin && activeDept ? `/equipment/import?dept=${activeDept.id}` : '/equipment/import'}>Import</Link>
+            <Link className="btn ghost" href={isAdmin && activeDept ? `/equipment/print?dept=${activeDept.id}` : '/equipment/print'}>Print form</Link>
+            <a className="btn ghost" href={exportHref}>Export CSV</a>
+            <Link className="btn" href={addHref}>+ Add {view?.itemWord ?? 'item'}</Link>
+          </>
+        }
+      />
       <Flash msg={sp.msg} />
 
       {isAdmin && (
-        <div className="row">
-          <Link className={`btn${activeDept ? ' ghost' : ''}`} href="/equipment">All</Link>
-          {departments.map((d) => (
-            <Link key={d.id} className={`btn${activeDept?.id === d.id ? '' : ' ghost'}`} href={`/equipment?dept=${d.id}`}>{d.name}</Link>
-          ))}
-        </div>
+        <Tabs
+          items={[
+            { label: 'All', href: '/equipment', active: !activeDept },
+            ...departments.map((d) => ({ label: d.name, href: `/equipment?dept=${d.id}`, active: activeDept?.id === d.id })),
+          ]}
+        />
       )}
 
-      <form className="row" method="get">
+      <form className="card toolbar" method="get">
         {isAdmin && activeDept && <input type="hidden" name="dept" value={activeDept.id} />}
-        <input name="q" defaultValue={sp.q} placeholder="Search name, description, serial, asset no." style={{ minWidth: 280 }} />
+        <SearchField name="q" defaultValue={sp.q} placeholder="Search name, description, serial, asset no." />
         {hasCondition && (
-          <select name="status" defaultValue={sp.status ?? ''}>
+          <select name="status" defaultValue={sp.status ?? ''} aria-label="Condition">
             <option value="">All conditions</option>
             {STATUSES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
           </select>
         )}
         {view && view.alerts.length > 0 && (
-          <select name="alert" defaultValue={sp.alert ?? ''}>
+          <select name="alert" defaultValue={sp.alert ?? ''} aria-label="Quick filter">
             <option value="">All items</option>
             {view.alerts.map((a) => <option key={a.value} value={a.value}>{a.label}</option>)}
           </select>
         )}
-        <label className="inline muted">
+        <label className="check">
           <input type="checkbox" name="archived" value="1" defaultChecked={showArchived} /> Archived
         </label>
         <button type="submit">Filter</button>
+        {filtered && <Link className="btn ghost" href={clearHref}>Clear</Link>}
       </form>
 
-      <div className="card scroll" style={{ padding: 0 }}>
+      <TableCard>
         <table>
           <thead>
             <tr>
@@ -138,7 +146,7 @@ export default async function EquipmentPage({ searchParams }: { searchParams: Pr
               <tr key={it.id}>
                 {columns.map((c) => <td key={c.label}>{c.render(it)}</td>)}
                 <td>
-                  <div className="inline">
+                  <div className="row-actions">
                     {view?.features.stock && <Link href={`/equipment/${it.id}/stock`}>Stock</Link>}
                     {view?.features.loans && <Link href={`/equipment/${it.id}/borrow`}>Borrow</Link>}
                     <Link href={`/equipment/${it.id}`}>Edit</Link>
@@ -146,20 +154,17 @@ export default async function EquipmentPage({ searchParams }: { searchParams: Pr
                 </td>
               </tr>
             ))}
-            {items.length === 0 && (
-              <tr><td colSpan={columns.length + 1} className="muted">No items found.</td></tr>
-            )}
           </tbody>
         </table>
-      </div>
+        {items.length === 0 && (
+          <EmptyState
+            title={filtered ? 'No items match these filters' : 'No items yet'}
+            hint={filtered ? 'Try a different search or clear the filters.' : 'Add an item or import a spreadsheet to get started.'}
+          />
+        )}
+      </TableCard>
 
-      {pages > 1 && (
-        <div className="row" style={{ marginTop: 12 }}>
-          {page > 1 && <Link className="btn ghost" href={link(page - 1)}>← Previous</Link>}
-          <span className="muted">Page {page} of {pages}</span>
-          {page < pages && <Link className="btn ghost" href={link(page + 1)}>Next →</Link>}
-        </div>
-      )}
+      <Pagination page={page} pages={pages} total={total} pageSize={PAGE_SIZE} count={items.length} hrefFor={link} />
     </>
   )
 }

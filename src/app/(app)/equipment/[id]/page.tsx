@@ -6,6 +6,7 @@ import { ConfirmButton } from '@/components/confirm-button'
 import { EquipmentForm } from '../equipment-form'
 import { deleteEquipment, setArchived } from '../actions'
 import type { Department, Equipment } from '@/lib/types'
+import { PageHeader } from '@/components/ui/page-header'
 
 export const metadata = { title: 'Edit equipment' }
 
@@ -29,8 +30,7 @@ export default async function EditEquipment({
 
   return (
     <>
-      <h1>{equipment.name}</h1>
-      <p className="sub">{equipment.archived ? 'This item is archived.' : 'Edit item details'}</p>
+      <PageHeader title={equipment.name} description={equipment.archived ? 'This item is archived.' : 'Edit item details'} />
       <Flash error={error} />
       <EquipmentForm department={dept as Department} equipment={equipment} />
 

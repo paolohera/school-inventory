@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/server'
 import { Flash } from '@/components/flash'
 import { lendItem } from '@/app/(app)/loans/actions'
 import type { Equipment, Loan } from '@/lib/types'
+import { PageHeader } from '@/components/ui/page-header'
 
 export const metadata = { title: 'Borrow' }
 
@@ -29,13 +30,11 @@ export default async function BorrowPage({
 
   return (
     <>
-      <div className="row">
-        <div>
-          <h1>Lend: {e.name}</h1>
-          <p className="sub" style={{ margin: 0 }}>{[e.asset_no && `Asset ${e.asset_no}`, e.description].filter(Boolean).join(' · ')}</p>
-        </div>
-        <Link className="btn ghost right" href="/equipment">← Back</Link>
-      </div>
+      <PageHeader
+        title={`Lend: ${e.name}`}
+        description={[e.asset_no && `Asset ${e.asset_no}`, e.description].filter(Boolean).join(' · ') || undefined}
+        actions={<Link className="btn ghost" href="/equipment">← Back</Link>}
+      />
       <Flash error={error} />
 
       <div className="grid">

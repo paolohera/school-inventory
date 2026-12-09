@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 export type IconName =
   | 'grid' | 'wrench' | 'repeat' | 'package' | 'monitor' | 'clipboard'
   | 'users' | 'building' | 'search' | 'menu' | 'chevron-left' | 'logout' | 'x'
+  | 'layers' | 'alert' | 'gauge' | 'clock' | 'calendar' | 'shield' | 'ban'
 
 // Small inline icon set (24x24, stroke). No icon library needed.
 const PATHS: Record<IconName, ReactNode> = {
@@ -19,6 +20,13 @@ const PATHS: Record<IconName, ReactNode> = {
   'chevron-left': (<path d="M15 5l-7 7 7 7" />),
   logout: (<><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><path d="M16 17l5-5-5-5" /><path d="M21 12H9" /></>),
   x: (<path d="M6 6l12 12M18 6L6 18" />),
+  layers: (<><path d="M12 3l9 5-9 5-9-5z" /><path d="M3 12.5l9 5 9-5" /></>),
+  alert: (<><path d="M12 3.5l9.5 16.5h-19z" /><path d="M12 10v4.5" /><path d="M12 17.5h.01" /></>),
+  gauge: (<><path d="M4 17a8 8 0 1 1 16 0" /><path d="M12 17l4-5" /></>),
+  clock: (<><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>),
+  calendar: (<><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></>),
+  shield: (<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" />),
+  ban: (<><circle cx="12" cy="12" r="9" /><path d="M5.6 5.6l12.8 12.8" /></>),
 }
 
 export function Icon({ name, size = 18, className }: { name: IconName; size?: number; className?: string }) {

@@ -5,6 +5,7 @@ import { Flash } from '@/components/flash'
 import { profileFor } from '@/lib/department-profiles'
 import { EquipmentForm } from '../equipment-form'
 import type { Department } from '@/lib/types'
+import { PageHeader } from '@/components/ui/page-header'
 
 export const metadata = { title: 'Add item' }
 
@@ -21,10 +22,9 @@ export default async function NewEquipment({ searchParams }: { searchParams: Pro
   if (!department) {
     return (
       <>
-        <h1>Add item</h1>
+        <PageHeader title="Add item" description={isAdmin ? 'Which department is this item for?' : undefined} />
         {isAdmin ? (
           <>
-            <p className="sub">Which department is this item for?</p>
             <div className="row">
               {departments.map((d) => (
                 <Link key={d.id} className="btn" href={`/equipment/new?dept=${d.id}`}>{d.name}</Link>
@@ -40,8 +40,7 @@ export default async function NewEquipment({ searchParams }: { searchParams: Pro
 
   return (
     <>
-      <h1>Add {profileFor(department.code).itemWord}</h1>
-      <p className="sub">{department.name}</p>
+      <PageHeader title={`Add ${profileFor(department.code).itemWord}`} description={department.name} />
       <Flash error={error} />
       <EquipmentForm department={department} />
     </>

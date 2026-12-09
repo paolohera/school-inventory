@@ -5,6 +5,7 @@ import { PrintButton } from '@/components/print-button'
 import { statusLabel } from '@/lib/constants'
 import { profileFor } from '@/lib/department-profiles'
 import type { Department, Equipment } from '@/lib/types'
+import { PageHeader } from '@/components/ui/page-header'
 
 export const metadata = { title: 'Print inventory form' }
 
@@ -33,10 +34,9 @@ export default async function PrintPage({ searchParams }: { searchParams: Promis
   if (!dept) {
     return (
       <>
-        <h1>Print inventory form</h1>
+        <PageHeader title="Print inventory form" description={isAdmin ? "Which department's inventory sheet?" : undefined} />
         {isAdmin ? (
           <>
-            <p className="sub">Which department&apos;s inventory sheet?</p>
             <div className="row">
               {departments.map((d) => <Link key={d.id} className="btn" href={`/equipment/print?dept=${d.id}`}>{d.name}</Link>)}
             </div>
@@ -89,13 +89,11 @@ export default async function PrintPage({ searchParams }: { searchParams: Promis
   return (
     <>
       <div className="no-print">
-        <div className="row">
-          <div>
-            <h1>Print inventory form</h1>
-            <p className="sub" style={{ margin: 0 }}>{dept.name} · {items.length} items. Fill in the boxes, then print (choose &quot;Save as PDF&quot; to keep a copy).</p>
-          </div>
-          <div className="right inline"><PrintButton label="Print form" /></div>
-        </div>
+        <PageHeader
+          title="Print inventory form"
+          description={`${dept.name} · ${items.length} items. Fill in the boxes, then print (choose "Save as PDF" to keep a copy).`}
+          actions={<PrintButton label="Print form" />}
+        />
         <form method="get" className="card form">
           {isAdmin && <input type="hidden" name="dept" value={dept.id} />}
           <label>School name<input name="school" defaultValue={f.school} /></label>

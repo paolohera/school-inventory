@@ -6,6 +6,7 @@ import { Flash } from '@/components/flash'
 import { daysUntil } from '@/lib/alerts'
 import { recordStock } from './actions'
 import type { Equipment, StockMovement } from '@/lib/types'
+import { PageHeader } from '@/components/ui/page-header'
 
 export const metadata = { title: 'Stock' }
 
@@ -38,16 +39,16 @@ export default async function StockPage({
 
   return (
     <>
-      <div className="row">
-        <div>
-          <h1>{e.name}</h1>
-          <p className="sub" style={{ margin: 0 }}>{[e.item_type, e.description].filter(Boolean).join(' · ')}</p>
-        </div>
-        <div className="right inline">
-          <Link className="btn ghost" href={`/equipment/${e.id}`}>Edit details</Link>
-          <Link className="btn ghost" href="/equipment">← Back</Link>
-        </div>
-      </div>
+      <PageHeader
+        title={e.name}
+        description={[e.item_type, e.description].filter(Boolean).join(' · ') || undefined}
+        actions={
+          <>
+            <Link className="btn ghost" href={`/equipment/${e.id}`}>Edit details</Link>
+            <Link className="btn ghost" href="/equipment">← Back</Link>
+          </>
+        }
+      />
       <Flash msg={msg} error={error} />
 
       <div className="grid">
@@ -85,7 +86,7 @@ export default async function StockPage({
                 <td>{new Date(m.created_at).toLocaleString('en-PH')}</td>
                 <td>{KIND_LABEL[m.kind]}</td>
                 <td style={{ color: m.quantity < 0 || m.kind === 'issued' ? 'var(--bad)' : 'var(--ok)' }}>
-                  {m.kind === 'issued' ? '−' : m.quantity > 0 ? '+' : ''}{Math.abs(m.quantity) || 0}
+                  {m.kind === 'issued' || m.quantity < 0 ? '−' : m.quantity > 0 ? '+' : ''}{Math.abs(m.quantity)}
                 </td>
                 <td>{m.balance_after}</td>
                 <td>{m.person}</td>

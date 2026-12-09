@@ -1,6 +1,7 @@
 import { requireProfile } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { ImportForm } from './import-form'
+import { PageHeader } from '@/components/ui/page-header'
 
 export const metadata = { title: 'Import items' }
 
@@ -13,7 +14,7 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
   if (!isAdmin && !profile.department_id) {
     return (
       <>
-        <h1>Import items</h1>
+        <PageHeader title="Import items" />
         <p className="flash err">Your account has no department yet. Ask the administrator to assign one.</p>
       </>
     )
@@ -25,11 +26,10 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
 
   return (
     <>
-      <h1>Import items</h1>
-      <p className="sub">
-        Upload an Excel (.xlsx) or CSV file. You will see a preview before anything is saved.
-        {!isAdmin && ` Items are added to ${profile.department?.name}.`}
-      </p>
+      <PageHeader
+        title="Import items"
+        description={`Upload an Excel (.xlsx) or CSV file. You will see a preview before anything is saved.${!isAdmin ? ` Items are added to ${profile.department?.name}.` : ''}`}
+      />
       <div className="card">
         <ol style={{ margin: 0, paddingLeft: 18 }}>
           <li>Download the template for the department (or use your own sheet: matching column names are recognised automatically).</li>

@@ -1,6 +1,11 @@
 import Link from 'next/link'
 import { requireProfile } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
+import { PageHeader } from '@/components/ui/page-header'
+import { Tabs } from '@/components/ui/tabs'
+import { TableCard } from '@/components/ui/table-card'
+import { EmptyState } from '@/components/ui/empty-state'
+import { Pill } from '@/components/ui/status-badge'
 import type { Department, StockMovement } from '@/lib/types'
 
 export const metadata = { title: 'Stock log' }
@@ -31,32 +36,34 @@ export default async function StockLog({ searchParams }: { searchParams: Promise
   const { data } = await query
   const rows = (data ?? []) as StockMovement[]
 
+  const KIND_TONE = { received: 'success', issued: 'info', adjustment: 'neutral' } as const
+
   return (
     <>
-      <h1>Stock log</h1>
-      <p className="sub">Every item received, issued or recounted. Showing the latest {rows.length}.</p>
+      <PageHeader title="Stock log" description={`Every item received, issued or recounted. Showing the latest ${rows.length}.`} />
 
       {isAdmin && (
-        <div className="row">
-          <Link className={`btn${active ? ' ghost' : ''}`} href="/stock-log">All</Link>
-          {departments.map((d) => (
-            <Link key={d.id} className={`btn${active?.id === d.id ? '' : ' ghost'}`} href={`/stock-log?dept=${d.id}`}>{d.name}</Link>
-          ))}
-        </div>
+        <Tabs
+          items={[
+            { label: 'All departments', href: '/stock-log', active: !active },
+            ...departments.map((d) => ({ label: d.name, href: `/stock-log?dept=${d.id}`, active: active?.id === d.id })),
+          ]}
+        />
       )}
 
-      <form className="row" method="get">
+      <form className="card toolbar" method="get">
         {active && <input type="hidden" name="dept" value={active.id} />}
-        <select name="kind" defaultValue={sp.kind ?? ''}>
+        <select name="kind" defaultValue={sp.kind ?? ''} aria-label="Movement type">
           <option value="">All movements</option>
           {Object.entries(KIND).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
         </select>
-        <label className="inline muted">From <input type="date" name="from" defaultValue={sp.from} /></label>
-        <label className="inline muted">To <input type="date" name="to" defaultValue={sp.to} /></label>
+        <label className="field-inline">From <input type="date" name="from" defaultValue={sp.from} /></label>
+        <label className="field-inline">To <input type="date" name="to" defaultValue={sp.to} /></label>
         <button type="submit">Filter</button>
+        {(sp.kind || sp.from || sp.to) && <Link className="btn ghost" href={active ? `/stock-log?dept=${active.id}` : '/stock-log'}>Clear</Link>}
       </form>
 
-      <div className="card scroll" style={{ padding: 0 }}>
+      <TableCard>
         <table>
           <thead><tr><th>When</th><th>Item</th><th>Type</th><th>Qty</th><th>Balance</th><th>Person</th><th>Reason</th><th>By</th></tr></thead>
           <tbody>
@@ -64,12 +71,12 @@ export default async function StockLog({ searchParams }: { searchParams: Promise
               <tr key={m.id}>
                 <td>{new Date(m.created_at).toLocaleString('en-PH')}</td>
                 <td>
-                  <Link href={`/equipment/${m.equipment_id}/stock`}>{m.equipment?.name}</Link>
-                  {m.equipment?.description && <div className="muted">{m.equipment.description}</div>}
+                  <Link href={`/equipment/${m.equipment_id}/stock`}><strong>{m.equipment?.name}</strong></Link>
+                  {m.equipment?.description && <div className="sub-line">{m.equipment.description}</div>}
                 </td>
-                <td>{KIND[m.kind]}</td>
-                <td style={{ color: m.quantity < 0 || m.kind === 'issued' ? 'var(--bad)' : 'var(--ok)' }}>
-                  {m.kind === 'issued' ? '−' : m.quantity > 0 ? '+' : ''}{Math.abs(m.quantity) || 0} {m.equipment?.unit}
+                <td><Pill tone={KIND_TONE[m.kind]}>{KIND[m.kind]}</Pill></td>
+                <td style={{ color: m.quantity < 0 || m.kind === 'issued' ? 'var(--bad)' : 'var(--ok)', fontWeight: 600 }}>
+                  {m.kind === 'issued' || m.quantity < 0 ? '−' : m.quantity > 0 ? '+' : ''}{Math.abs(m.quantity)} {m.equipment?.unit}
                 </td>
                 <td>{m.balance_after}</td>
                 <td>{m.person}</td>
@@ -77,10 +84,10 @@ export default async function StockLog({ searchParams }: { searchParams: Promise
                 <td>{m.user_name}</td>
               </tr>
             ))}
-            {rows.length === 0 && <tr><td colSpan={8} className="muted">No stock movements yet.</td></tr>}
           </tbody>
         </table>
-      </div>
+        {rows.length === 0 && <EmptyState icon="clipboard" title="No stock movements yet" hint="Issuing or receiving an item will show up here." />}
+      </TableCard>
     </>
   )
 }

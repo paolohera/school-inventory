@@ -1,13 +1,13 @@
-import Link from 'next/link'
 import { requireProfile } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { profileFor } from '@/lib/department-profiles'
+import { PageHeader } from '@/components/ui/page-header'
+import { Tabs } from '@/components/ui/tabs'
+import { ActivityCard, type Log } from './activity-card'
 import { DepartmentView, Overview } from './views'
 import type { Department, Equipment, OpenLoan } from '@/lib/types'
 
 export const metadata = { title: 'Dashboard' }
-
-type Log = { id: number; equipment_name: string | null; user_name: string | null; action: string; created_at: string }
 
 export default async function Dashboard({ searchParams }: { searchParams: Promise<{ dept?: string }> }) {
   const sp = await searchParams
@@ -52,16 +52,18 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <h1>Dashboard</h1>
-      <p className="sub">{selected ? selected.name : isAdmin ? 'All departments' : 'No department assigned yet'}</p>
+      <PageHeader
+        title="Dashboard"
+        description={selected ? selected.name : isAdmin ? 'All departments' : 'No department assigned yet'}
+      />
 
       {isAdmin && (
-        <div className="row">
-          <Link className={`btn${selected ? ' ghost' : ''}`} href="/dashboard">All</Link>
-          {departments.map((d) => (
-            <Link key={d.id} className={`btn${selected?.id === d.id ? '' : ' ghost'}`} href={`/dashboard?dept=${d.code}`}>{d.name}</Link>
-          ))}
-        </div>
+        <Tabs
+          items={[
+            { label: 'All', href: '/dashboard', active: !selected },
+            ...departments.map((d) => ({ label: d.name, href: `/dashboard?dept=${d.code}`, active: selected?.id === d.id })),
+          ]}
+        />
       )}
 
       {selected ? (
@@ -72,22 +74,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         <p className="flash err">Your account has no department yet. Ask the administrator to assign one.</p>
       )}
 
-      <div className="card">
-        <h2>Recent activity</h2>
-        {activity.length === 0 && <p className="muted">Nothing yet.</p>}
-        <table>
-          <tbody>
-            {activity.map((a) => (
-              <tr key={a.id}>
-                <td>
-                  <strong>{a.user_name || 'Someone'}</strong> {a.action} {a.equipment_name}
-                  <div className="muted">{new Date(a.created_at).toLocaleString('en-PH')}</div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <ActivityCard logs={activity} />
     </>
   )
 }

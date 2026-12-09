@@ -2,6 +2,12 @@ import Link from 'next/link'
 import { requireProfile } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { Flash } from '@/components/flash'
+import { PageHeader } from '@/components/ui/page-header'
+import { Tabs } from '@/components/ui/tabs'
+import { SearchField } from '@/components/ui/search-field'
+import { TableCard } from '@/components/ui/table-card'
+import { EmptyState } from '@/components/ui/empty-state'
+import { Pill } from '@/components/ui/status-badge'
 import { daysUntil } from '@/lib/alerts'
 import { returnLoan } from './actions'
 import type { Department, Loan } from '@/lib/types'
@@ -57,69 +63,75 @@ export default async function LoansPage({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <h1>Borrowing</h1>
-      <p className="sub">Tools and devices lent out. To lend something, open Equipment and click <strong>Borrow</strong> on its row.</p>
+      <PageHeader
+        title="Borrowing"
+        description="Tools and devices lent out. To lend something, open Equipment and click Borrow on its row."
+      />
       <Flash msg={sp.msg} error={sp.error} />
 
       {isAdmin && (
-        <div className="row">
-          <Link className={`btn${active ? ' ghost' : ''}`} href={`/loans?view=${view}`}>All</Link>
-          {departments.map((d) => (
-            <Link key={d.id} className={`btn${active?.id === d.id ? '' : ' ghost'}`} href={`/loans?dept=${d.id}&view=${view}`}>{d.name}</Link>
-          ))}
-        </div>
+        <Tabs
+          items={[
+            { label: 'All departments', href: `/loans?view=${view}`, active: !active },
+            ...departments.map((d) => ({ label: d.name, href: `/loans?dept=${d.id}&view=${view}`, active: active?.id === d.id })),
+          ]}
+        />
       )}
 
-      <div className="row">
-        {VIEWS.map(([v, l]) => (
-          <Link key={v} className={`btn${view === v ? '' : ' ghost'}`} href={qs({ view: v })}>{l}</Link>
-        ))}
-        <form method="get" className="inline right">
+      <div className="toolbar-row">
+        <Tabs items={VIEWS.map(([v, l]) => ({ label: l, href: qs({ view: v }), active: view === v }))} />
+        <form method="get" className="toolbar-search">
           {active && <input type="hidden" name="dept" value={active.id} />}
           <input type="hidden" name="view" value={view} />
-          <input name="q" defaultValue={sp.q} placeholder="Search borrower or item" />
+          <SearchField name="q" defaultValue={sp.q} placeholder="Search borrower or item" />
           <button type="submit">Search</button>
         </form>
       </div>
 
-      <div className="card scroll" style={{ padding: 0 }}>
+      <TableCard>
         <table>
-          <thead><tr><th>Item</th><th>Borrower</th><th>Qty</th><th>Borrowed</th><th>Due</th><th>{view === 'returned' ? 'Returned' : 'Status / return'}</th></tr></thead>
+          <thead>
+            <tr><th>Equipment</th><th>Borrower</th><th>Qty</th><th>Borrowed</th><th>Due</th><th>Status</th><th>{view === 'returned' ? 'Return details' : 'Return'}</th></tr>
+          </thead>
           <tbody>
             {loans.map((l) => {
               const d = daysUntil(l.due_date)
               const overdue = !l.returned_at && d != null && d < 0
+              const dueSoon = !l.returned_at && d != null && d >= 0 && d <= 3
               return (
-                <tr key={l.id}>
+                <tr key={l.id} className={overdue ? 'overdue' : undefined}>
                   <td>
                     <Link href={`/equipment/${l.equipment_id}`}><strong>{l.equipment?.name}</strong></Link>
-                    {l.equipment?.description && <div className="muted">{l.equipment.description}</div>}
-                    {l.equipment?.asset_no && <div className="muted">Asset {l.equipment.asset_no}</div>}
+                    {l.equipment?.description && <div className="sub-line">{l.equipment.description}</div>}
+                    {l.equipment?.asset_no && <div className="sub-line">Asset {l.equipment.asset_no}</div>}
                   </td>
-                  <td>{l.borrower}{l.purpose && <div className="muted">{l.purpose}</div>}</td>
+                  <td>{l.borrower}{l.purpose && <div className="sub-line">{l.purpose}</div>}</td>
                   <td>{l.quantity} {l.equipment?.unit}</td>
-                  <td>{day(l.borrowed_at)}{l.lent_by_name && <div className="muted">by {l.lent_by_name}</div>}</td>
+                  <td>{day(l.borrowed_at)}{l.lent_by_name && <div className="sub-line">by {l.lent_by_name}</div>}</td>
+                  <td>{l.due_date ? day(l.due_date) : <span className="muted">—</span>}</td>
                   <td>
-                    {l.due_date ?? '—'}
-                    {overdue && <> <span className="badge badge-condemned">{Math.abs(d!)}d overdue</span></>}
+                    {l.returned_at ? <Pill tone="success">Returned</Pill>
+                      : overdue ? <Pill tone="danger">Overdue · {Math.abs(d!)}d</Pill>
+                      : dueSoon ? <Pill tone="warning">Due soon</Pill>
+                      : <Pill tone="info">On loan</Pill>}
                   </td>
                   <td>
                     {l.returned_at ? (
                       <>
                         {day(l.returned_at)} <span className={`badge ${COND[l.return_condition ?? 'good'].cls}`}>{COND[l.return_condition ?? 'good'].label}</span>
-                        {l.return_notes && <div className="muted">{l.return_notes}</div>}
-                        {l.received_by_name && <div className="muted">received by {l.received_by_name}</div>}
+                        {l.return_notes && <div className="sub-line">{l.return_notes}</div>}
+                        {l.received_by_name && <div className="sub-line">received by {l.received_by_name}</div>}
                       </>
                     ) : (
-                      <form action={returnLoan} className="inline">
+                      <form action={returnLoan} className="return-form">
                         <input type="hidden" name="id" value={l.id} />
                         <input type="hidden" name="back" value={back} />
-                        <select name="condition" defaultValue="good">
+                        <select name="condition" defaultValue="good" aria-label="Condition on return">
                           <option value="good">Good condition</option>
                           <option value="damaged">Damaged</option>
                           <option value="lost">Lost</option>
                         </select>
-                        <input name="notes" placeholder="Notes" style={{ width: 120 }} />
+                        <input name="notes" placeholder="Notes" aria-label="Return notes" />
                         <button type="submit">Return</button>
                       </form>
                     )}
@@ -127,10 +139,16 @@ export default async function LoansPage({ searchParams }: { searchParams: Promis
                 </tr>
               )
             })}
-            {loans.length === 0 && <tr><td colSpan={6} className="muted">Nothing here.</td></tr>}
           </tbody>
         </table>
-      </div>
+        {loans.length === 0 && (
+          <EmptyState
+            icon="repeat"
+            title={view === 'open' ? 'No equipment is currently borrowed.' : view === 'overdue' ? 'Nothing is overdue.' : 'No loans found.'}
+            hint={sp.q ? 'Try a different search.' : undefined}
+          />
+        )}
+      </TableCard>
     </>
   )
 }
