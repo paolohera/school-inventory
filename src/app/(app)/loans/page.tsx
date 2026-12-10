@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { requireProfile } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { Flash } from '@/components/flash'
+import { ConfirmButton } from '@/components/confirm-button'
 import { PageHeader } from '@/components/ui/page-header'
 import { Tabs } from '@/components/ui/tabs'
 import { SearchField } from '@/components/ui/search-field'
@@ -132,7 +133,20 @@ export default async function LoansPage({ searchParams }: { searchParams: Promis
                           <option value="lost">Lost</option>
                         </select>
                         <input name="notes" placeholder="Notes" aria-label="Return notes" />
-                        <button type="submit">Return</button>
+                        <ConfirmButton
+                          title="Mark as returned?"
+                          message="Check the details. A return is recorded in the history and cannot be undone."
+                          details={[
+                            { label: 'Equipment', value: l.equipment?.name ?? '—' },
+                            { label: 'Borrower', value: l.borrower },
+                            { label: 'Quantity', value: `${l.quantity} ${l.equipment?.unit ?? ''}`.trim() },
+                            { label: 'Condition', value: '{condition}' },
+                            { label: 'Notes', value: '{notes}' },
+                          ]}
+                          confirmLabel="Mark as returned"
+                        >
+                          Return
+                        </ConfirmButton>
                       </form>
                     )}
                   </td>

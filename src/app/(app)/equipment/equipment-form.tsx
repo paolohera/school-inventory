@@ -1,4 +1,5 @@
 import { saveEquipment } from './actions'
+import { SubmitButton } from '@/components/ui/submit-button'
 import { profileFor, type FieldDef } from '@/lib/department-profiles'
 import type { Department, Equipment } from '@/lib/types'
 
@@ -8,7 +9,7 @@ function valueOf(f: FieldDef, e?: Equipment): string {
   return v == null ? '' : String(v)
 }
 
-function Control({ f, value }: { f: FieldDef; value: string }) {
+function Control({ f, value, readOnly }: { f: FieldDef; value: string; readOnly?: boolean }) {
   if (f.type === 'select') {
     return (
       <select name={f.name} defaultValue={value}>
@@ -24,6 +25,7 @@ function Control({ f, value }: { f: FieldDef; value: string }) {
       type={f.type ?? 'text'}
       min={f.type === 'number' ? 0 : undefined}
       defaultValue={value}
+      readOnly={readOnly}
       required={f.required}
       placeholder={f.placeholder}
     />
@@ -32,6 +34,7 @@ function Control({ f, value }: { f: FieldDef; value: string }) {
 
 export function EquipmentForm({ department, equipment }: { department: Department; equipment?: Equipment }) {
   const view = profileFor(department.code)
+  const lockQty = (f: FieldDef) => !!equipment && view.features.stock && f.name === 'quantity'
   return (
     <form action={saveEquipment} className="card form">
       {equipment && <input type="hidden" name="id" value={equipment.id} />}
@@ -41,12 +44,13 @@ export function EquipmentForm({ department, equipment }: { department: Departmen
       {view.fields.map((f) => (
         <label key={f.name} className={f.wide ? 'wide' : undefined}>
           {f.label}{f.required ? ' *' : ''}
-          <Control f={f} value={valueOf(f, equipment)} />
+          <Control f={f} value={valueOf(f, equipment)} readOnly={lockQty(f)} />
+          {lockQty(f) && <span className="field-hint">Change stock from the Stock page so it is recorded in the stock log.</span>}
         </label>
       ))}
 
       <div className="wide inline">
-        <button type="submit">{equipment ? 'Save changes' : `Add ${view.itemWord}`}</button>
+        <SubmitButton>{equipment ? 'Save changes' : `Add ${view.itemWord}`}</SubmitButton>
         <a className="btn ghost" href="/equipment">Cancel</a>
       </div>
     </form>

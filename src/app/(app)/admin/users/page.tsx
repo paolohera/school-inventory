@@ -2,6 +2,8 @@ import { requireAdmin } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { Flash } from '@/components/flash'
 import { ConfirmButton } from '@/components/confirm-button'
+import { ChangeConfirmButton } from '@/components/ui/change-confirm-button'
+import { PasswordField } from '@/components/ui/password-field'
 import { createUser, deleteUser, updateUser } from './actions'
 import type { Department } from '@/lib/types'
 import { PageHeader } from '@/components/ui/page-header'
@@ -36,7 +38,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
         <h2 className="wide">Add user</h2>
         <label>Full name<input name="full_name" required /></label>
         <label>Email<input name="email" type="email" required /></label>
-        <label>Temporary password<input name="password" type="text" minLength={8} required /></label>
+        <label>Temporary password<PasswordField name="password" minLength={8} required autoComplete="new-password" /></label>
         <label>Role
           <select name="role" defaultValue="staff">
             <option value="staff">Staff in charge</option>
@@ -44,7 +46,22 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
           </select>
         </label>
         <label>Department{deptSelect(null)}</label>
-        <div className="wide"><button type="submit">Create user</button></div>
+        <div className="wide">
+          <ConfirmButton
+            title="Create this account?"
+            message="They can sign in right away with the temporary password you set."
+            details={[
+              { label: 'Name', value: '{full_name}' },
+              { label: 'Email', value: '{email}' },
+              { label: 'Role', value: '{role}' },
+              { label: 'Department', value: '{department_id}' },
+            ]}
+            notes={['Administrators can manage everything, including other users.']}
+            confirmLabel="Create user"
+          >
+            Create user
+          </ConfirmButton>
+        </div>
       </form>
 
       <div className="card scroll">
@@ -73,12 +90,44 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                   </select>
                 </td>
                 <td><input form={`f-${u.id}`} type="checkbox" name="active" defaultChecked={u.active} /></td>
-                <td><input form={`f-${u.id}`} name="password" type="text" placeholder="leave blank" minLength={8} style={{ width: 120 }} /></td>
+                <td><PasswordField form={`f-${u.id}`} name="password" placeholder="leave blank" minLength={8} autoComplete="new-password" /></td>
                 <td>
                   <div className="inline">
-                    <button form={`f-${u.id}`} type="submit">Save</button>
+                    <ChangeConfirmButton
+                      form={`f-${u.id}`}
+                      title={`Save changes to ${u.full_name || u.email}?`}
+                      sensitive={['role', 'department_id', 'active', 'password']}
+                      watch={[
+                        { field: 'full_name', label: 'Name', original: u.full_name },
+                        { field: 'role', label: 'Role', original: u.role, labels: { staff: 'Staff', admin: 'Administrator' } },
+                        { field: 'department_id', label: 'Department', original: u.department_id ?? '' },
+                        { field: 'active', label: 'Account', original: u.active ? 'Yes' : 'No', labels: { Yes: 'Active', No: 'Deactivated' } },
+                        { field: 'password', label: 'Password', original: '', secret: true },
+                      ]}
+                      notes={[
+                        { field: 'active', equals: 'No', text: 'They will no longer be able to sign in.' },
+                        { field: 'role', equals: 'admin', text: 'Administrators can manage everything, including other users.' },
+                        { field: 'password', text: 'Their current password stops working immediately.' },
+                      ]}
+                    >
+                      Save
+                    </ChangeConfirmButton>
                     {u.id !== me.id && (
-                      <ConfirmButton form={`f-${u.id}`} className="danger" message={`Delete ${u.email}? This cannot be undone.`} formAction={deleteUser}>
+                      <ConfirmButton
+                        form={`f-${u.id}`}
+                        className="danger"
+                        tone="danger"
+                        title="Delete this account?"
+                        message="This permanently removes their login and cannot be undone."
+                        details={[
+                          { label: 'Name', value: u.full_name || '—' },
+                          { label: 'Email', value: u.email ?? '—' },
+                          { label: 'Role', value: u.role === 'admin' ? 'Administrator' : 'Staff' },
+                        ]}
+                        notes={['To keep their history but block access, untick Active and save instead.']}
+                        confirmLabel="Delete account"
+                        formAction={deleteUser}
+                      >
                         Delete
                       </ConfirmButton>
                     )}

@@ -1,6 +1,7 @@
 'use client'
 
-import { startTransition, useActionState, useState } from 'react'
+import { startTransition, useActionState, useRef, useState } from 'react'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { commitImport, previewImport, type PreviewState } from './actions'
 
 export function ImportForm({
@@ -17,6 +18,8 @@ export function ImportForm({
   const [dept, setDept] = useState(defaultDept)
   const [sig, setSig] = useState('')
   const [skipDup, setSkipDup] = useState(true)
+  const [confirmOpen, setConfirmOpen] = useState(false)
+  const formRef = useRef<HTMLFormElement>(null)
 
   // Dispatch by hand instead of <form action=...>: React resets a form after every action,
   // which would clear the chosen file between Preview and Import.
@@ -37,7 +40,7 @@ export function ImportForm({
   const busy = previewing || committing
 
   return (
-    <form onSubmit={onSubmit} className="card">
+    <form ref={formRef} onSubmit={onSubmit} className="card">
       <div className="row">
         {isAdmin && (
           <select name="department_id" value={dept} onChange={(e) => setDept(e.target.value)}>
@@ -98,9 +101,27 @@ export function ImportForm({
               <input type="checkbox" name="skip_duplicates" checked={skipDup} onChange={(e) => setSkipDup(e.target.checked)} />
               Skip items that already exist (same name, description and serial no.)
             </label>
-            <button type="submit" data-action="commit" disabled={busy || importCount === 0}>
+            <button type="button" disabled={busy || importCount === 0} onClick={() => setConfirmOpen(true)}>
               {committing ? 'Importing…' : `Import ${importCount} item${importCount === 1 ? '' : 's'}`}
             </button>
+            <ConfirmDialog
+              open={confirmOpen}
+              title={`Import ${importCount} item${importCount === 1 ? '' : 's'}?`}
+              message="The items are added to the department in one step."
+              details={[
+                { label: 'Department', value: departments.find((d) => d.id === (preview.deptId ?? dept))?.name ?? '—' },
+                { label: 'Items to import', value: String(importCount) },
+                { label: 'Already exist', value: skipDup ? `${duplicates} (will be skipped)` : `${duplicates} (will be added again)` },
+                { label: 'Rows with errors', value: `${preview.invalid ?? 0} (will be skipped)` },
+              ]}
+              confirmLabel="Import"
+              onConfirm={() => {
+                setConfirmOpen(false)
+                const f = formRef.current
+                if (f) startTransition(() => commitAction(new FormData(f)))
+              }}
+              onCancel={() => setConfirmOpen(false)}
+            />
           </div>
         </>
       )}

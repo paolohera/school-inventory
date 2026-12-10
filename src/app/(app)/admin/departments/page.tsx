@@ -2,6 +2,8 @@ import { requireAdmin } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { Flash } from '@/components/flash'
 import { ConfirmButton } from '@/components/confirm-button'
+import { ChangeConfirmButton } from '@/components/ui/change-confirm-button'
+import { SubmitButton } from '@/components/ui/submit-button'
 import { createDepartment, deleteDepartment, updateDepartment } from './actions'
 import { PageHeader } from '@/components/ui/page-header'
 
@@ -25,7 +27,7 @@ export default async function DepartmentsPage({ searchParams }: { searchParams: 
         <label>Name<input name="name" required /></label>
         <label>Code<input name="code" placeholder="e.g. LIBRARY" required /></label>
         <label className="wide">Description<input name="description" /></label>
-        <div className="wide"><button type="submit">Create department</button></div>
+        <div className="wide"><SubmitButton pendingText="Creating…">Create department</SubmitButton></div>
       </form>
 
       <div className="card scroll">
@@ -44,8 +46,33 @@ export default async function DepartmentsPage({ searchParams }: { searchParams: 
                 <td>{d.equipment?.[0]?.count ?? 0}</td>
                 <td>
                   <div className="inline">
-                    <button form={`d-${d.id}`} type="submit">Save</button>
-                    <ConfirmButton form={`d-${d.id}`} className="danger" formAction={deleteDepartment} message={`Delete ${d.name}?`}>
+                    <ChangeConfirmButton
+                      form={`d-${d.id}`}
+                      title={`Save changes to ${d.name}?`}
+                      sensitive={['code']}
+                      watch={[
+                        { field: 'name', label: 'Name', original: d.name },
+                        { field: 'code', label: 'Code', original: d.code },
+                        { field: 'description', label: 'Description', original: d.description ?? '' },
+                      ]}
+                      notes={[{ field: 'code', text: 'The code decides this department’s dashboard and item forms (AIRCRAFT, CLINIC, COMPLAB). Changing it can switch it to a different layout.' }]}
+                    >
+                      Save
+                    </ChangeConfirmButton>
+                    <ConfirmButton
+                      form={`d-${d.id}`}
+                      className="danger"
+                      tone="danger"
+                      title="Delete this department?"
+                      message="This cannot be undone."
+                      details={[
+                        { label: 'Department', value: d.name },
+                        { label: 'Items', value: String(d.equipment?.[0]?.count ?? 0) },
+                      ]}
+                      notes={['A department that still has items cannot be deleted.']}
+                      confirmLabel="Delete department"
+                      formAction={deleteDepartment}
+                    >
                       Delete
                     </ConfirmButton>
                   </div>

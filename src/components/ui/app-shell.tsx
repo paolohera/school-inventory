@@ -2,8 +2,9 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Icon, type IconName } from './icon'
+import { ConfirmDialog } from './confirm-dialog'
 
 export type NavItem = { label: string; href: string; icon: IconName }
 export type NavGroup = { label: string; items: NavItem[] }
@@ -49,6 +50,8 @@ export function AppShell({
   const pathname = usePathname()
   const [open, setOpen] = useState(false) // mobile drawer
   const [collapsed, setCollapsed] = useState(false) // desktop icon-only sidebar
+  const [confirmOut, setConfirmOut] = useState(false)
+  const signOutRef = useRef<HTMLFormElement>(null)
 
   useEffect(() => {
     try {
@@ -120,13 +123,25 @@ export function AppShell({
             <div className="user-name">{user.name}</div>
             <div className="user-role">{user.roleLabel}</div>
           </div>
-          <form action={signOutAction}>
-            <button type="submit" className="icon-btn" aria-label="Sign out" title="Sign out">
+          <form ref={signOutRef} action={signOutAction}>
+            <button type="button" className="icon-btn" aria-label="Sign out" title="Sign out" onClick={() => setConfirmOut(true)}>
               <Icon name="logout" size={16} />
             </button>
           </form>
         </div>
       </aside>
+
+      <ConfirmDialog
+        open={confirmOut}
+        title="Sign out?"
+        message={`You are signed in as ${user.name}. You will need to sign in again to continue.`}
+        confirmLabel="Sign out"
+        onConfirm={() => {
+          setConfirmOut(false)
+          signOutRef.current?.requestSubmit()
+        }}
+        onCancel={() => setConfirmOut(false)}
+      />
 
       <div className={`app-scrim${open ? ' show' : ''}`} onClick={() => setOpen(false)} />
 

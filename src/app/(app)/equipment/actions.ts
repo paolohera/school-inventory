@@ -40,6 +40,19 @@ export async function saveEquipment(formData: FormData) {
   row.unit = normalizeUnit(row.unit as string | null) || 'PCS'
   if ('status' in row && !row.status) row.status = 'serviceable'
 
+  if (id) {
+    const [{ data: cur }, { data: out }] = await Promise.all([
+      supabase.from('equipment').select('quantity').eq('id', id).single(),
+      supabase.from('loans').select('quantity').eq('equipment_id', id).is('returned_at', null),
+    ])
+    // Stock-tracked items (Clinic): the quantity only changes through the Stock page, which writes the stock log.
+    if (view.features.stock && cur) row.quantity = cur.quantity
+    const onLoan = (out ?? []).reduce((n, l) => n + l.quantity, 0)
+    if (onLoan > 0 && Number(row.quantity) < onLoan) {
+      fail(`${onLoan} unit${onLoan === 1 ? ' is' : 's are'} currently on loan, so the quantity cannot be lower than that until they are returned.`)
+    }
+  }
+
   const { error } = id
     ? await supabase.from('equipment').update(row).eq('id', id)
     : await supabase.from('equipment').insert({ ...row, created_by: profile.id })
@@ -55,6 +68,13 @@ export async function setArchived(formData: FormData) {
   const id = str(formData.get('id'))
   const archived = str(formData.get('archived')) === 'true'
   const supabase = await createClient()
+  if (archived) {
+    const { data: out } = await supabase.from('loans').select('quantity').eq('equipment_id', id).is('returned_at', null)
+    const onLoan = (out ?? []).reduce((n, l) => n + l.quantity, 0)
+    if (onLoan > 0) {
+      redirect(`/equipment/${id}?error=${encodeURIComponent(`${onLoan} unit${onLoan === 1 ? ' is' : 's are'} on loan. Mark them as returned before archiving this item.`)}`)
+    }
+  }
   const { error } = await supabase.from('equipment').update({ archived }).eq('id', id)
   if (error) redirect(`/equipment/${id}?error=${encodeURIComponent(error.message)}`)
   revalidatePath('/equipment')
@@ -66,6 +86,14 @@ export async function deleteEquipment(formData: FormData) {
   await requireAdmin()
   const id = str(formData.get('id'))
   const supabase = await createClient()
+  // Deleting an item would also erase its borrowing and stock history, so refuse and suggest archiving.
+  const [{ count: loanCount }, { count: moveCount }] = await Promise.all([
+    supabase.from('loans').select('id', { count: 'exact', head: true }).eq('equipment_id', id),
+    supabase.from('stock_movements').select('id', { count: 'exact', head: true }).eq('equipment_id', id),
+  ])
+  if ((loanCount ?? 0) > 0 || (moveCount ?? 0) > 0) {
+    redirect(`/equipment/${id}?error=${encodeURIComponent('This item has borrowing or stock history that would be erased. Archive it instead to keep the records.')}`)
+  }
   const { error } = await supabase.from('equipment').delete().eq('id', id)
   if (error) redirect(`/equipment/${id}?error=${encodeURIComponent(error.message)}`)
   revalidatePath('/equipment')

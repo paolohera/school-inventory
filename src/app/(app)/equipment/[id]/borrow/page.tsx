@@ -3,6 +3,8 @@ import { notFound } from 'next/navigation'
 import { requireProfile } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { Flash } from '@/components/flash'
+import { ConfirmButton } from '@/components/confirm-button'
+import { statusLabel } from '@/lib/constants'
 import { lendItem } from '@/app/(app)/loans/actions'
 import type { Equipment, Loan } from '@/lib/types'
 import { PageHeader } from '@/components/ui/page-header'
@@ -27,6 +29,8 @@ export default async function BorrowPage({
   const loans = (open ?? []) as Loan[]
   const out = loans.reduce((n, l) => n + l.quantity, 0)
   const available = Math.max(0, e.quantity - out)
+  const unfit = ['condemned', 'for_repair', 'for_calibration'].includes(e.status)
+  const today = new Date().toLocaleDateString('en-CA')
 
   return (
     <>
@@ -45,6 +49,8 @@ export default async function BorrowPage({
 
       {e.archived ? (
         <p className="flash err">This item is archived and cannot be lent. Restore it first.</p>
+      ) : unfit ? (
+        <p className="flash err">This item is marked “{statusLabel(e.status)}” and cannot be lent. Update its condition first.</p>
       ) : available === 0 ? (
         <p className="flash err">Every unit is currently on loan. Mark a loan as returned first.</p>
       ) : (
@@ -53,10 +59,23 @@ export default async function BorrowPage({
           <input type="hidden" name="equipment_id" value={e.id} />
           <label>Borrower&apos;s name *<input name="borrower" required placeholder="Student or instructor" /></label>
           <label>Quantity<input name="quantity" type="number" min={1} max={available} defaultValue={1} required /></label>
-          <label>Due back on<input name="due_date" type="date" /></label>
+          <label>Due back on<input name="due_date" type="date" min={today} /></label>
           <label>Purpose / class<input name="purpose" placeholder="e.g. engine overhaul lab, thesis" /></label>
           <div className="wide inline">
-            <button type="submit">Record loan</button>
+            <ConfirmButton
+              title="Record this loan?"
+              message="Please check the details before saving."
+              details={[
+                { label: 'Equipment', value: e.name },
+                { label: 'Borrower', value: '{borrower}' },
+                { label: 'Quantity', value: `{quantity} ${e.unit}` },
+                { label: 'Due back', value: '{due_date}' },
+                { label: 'Purpose', value: '{purpose}' },
+              ]}
+              confirmLabel="Record loan"
+            >
+              Record loan
+            </ConfirmButton>
             <Link className="btn ghost" href="/equipment">Cancel</Link>
           </div>
         </form>

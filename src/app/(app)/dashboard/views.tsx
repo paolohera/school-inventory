@@ -102,7 +102,7 @@ function BorrowedCard({ dept, loans }: { dept: Department; loans: OpenLoan[] }) 
         <EmptyState icon="repeat" title="No equipment is currently borrowed." />
       ) : (
         <div className="scroll">
-          <table>
+          <table className="borrowed-table">
             <thead><tr><th>Equipment</th><th>Borrower</th><th>Borrowed</th><th>Due</th><th>Status</th></tr></thead>
             <tbody>
               {sorted.slice(0, 6).map((l) => (
@@ -162,7 +162,7 @@ function ClinicView({ dept, items }: { dept: Department; items: Equipment[] }) {
     .sort((a, b) => (daysUntil(a.expiry_date) ?? 0) - (daysUntil(b.expiry_date) ?? 0))
   const restock = [...out, ...low]
   return (
-    <>
+    <div className="view-stack">
       <div className="kpi-grid">
         <StatCard label="Supply items" value={items.length} icon="package" href={base} />
         <StatCard label="Low stock" value={low.length} icon="alert" tone={low.length ? 'warn' : undefined} href={`${base}&alert=low`} />
@@ -170,8 +170,7 @@ function ClinicView({ dept, items }: { dept: Department; items: Equipment[] }) {
         <StatCard label={`Expiring in ${SOON_DAYS} days`} value={soon.length} icon="calendar" tone={soon.length ? 'warn' : undefined} href={`${base}&alert=expiring`} />
         <StatCard label="Expired" value={expired.length} icon="calendar" tone={expired.length ? 'bad' : undefined} href={`${base}&alert=expired`} />
       </div>
-      <div className="dash-grid">
-        <DashboardCard title="Stock levels">
+        <DashboardCard title="Stock levels" className="m-first">
           <DonutChart
             centerLabel="items"
             segments={[
@@ -184,8 +183,6 @@ function ClinicView({ dept, items }: { dept: Department; items: Equipment[] }) {
         <DashboardCard title="Supplies by type">
           <BarList rows={countBy(items, (e) => e.item_type)} />
         </DashboardCard>
-      </div>
-      <div className="dash-grid">
         <DashboardCard title="Needs restocking" action={{ label: restock.length ? `View all (${restock.length})` : 'View all', href: `${base}&alert=low` }}>
           {restock.length === 0 ? (
             <EmptyState title="Everything is stocked" hint="All items are above their reorder level." />
@@ -223,8 +220,7 @@ function ClinicView({ dept, items }: { dept: Department; items: Equipment[] }) {
             </ul>
           )}
         </DashboardCard>
-      </div>
-    </>
+    </div>
   )
 }
 

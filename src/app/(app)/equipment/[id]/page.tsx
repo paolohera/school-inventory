@@ -38,12 +38,38 @@ export default async function EditEquipment({
         <form action={setArchived}>
           <input type="hidden" name="id" value={equipment.id} />
           <input type="hidden" name="archived" value={String(!equipment.archived)} />
-          <button type="submit" className="ghost">{equipment.archived ? 'Restore item' : 'Archive item'}</button>
+          <ConfirmButton
+            className="ghost"
+            title={equipment.archived ? 'Restore this item?' : 'Archive this item?'}
+            message={
+              equipment.archived
+                ? 'It will show up again in lists, dashboards and borrowing.'
+                : 'It will be hidden from lists, dashboards and borrowing. You can bring it back later with the Archived filter.'
+            }
+            details={[
+              { label: 'Item', value: equipment.name },
+              { label: 'Quantity', value: `${equipment.quantity} ${equipment.unit}` },
+            ]}
+            confirmLabel={equipment.archived ? 'Restore item' : 'Archive item'}
+          >
+            {equipment.archived ? 'Restore item' : 'Archive item'}
+          </ConfirmButton>
         </form>
         {profile.role === 'admin' && (
           <form action={deleteEquipment}>
             <input type="hidden" name="id" value={equipment.id} />
-            <ConfirmButton className="danger" message="Permanently delete this item? This cannot be undone.">
+            <ConfirmButton
+              className="danger"
+              tone="danger"
+              title="Permanently delete this item?"
+              message="This cannot be undone."
+              details={[
+                { label: 'Item', value: equipment.name },
+                { label: 'Quantity', value: `${equipment.quantity} ${equipment.unit}` },
+              ]}
+              notes={['Items with borrowing or stock history cannot be deleted. Archive them instead to keep the records.']}
+              confirmLabel="Delete permanently"
+            >
               Delete permanently
             </ConfirmButton>
           </form>
