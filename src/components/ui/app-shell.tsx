@@ -1,12 +1,20 @@
 'use client'
 
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { usePathname, useSearchParams } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { Icon, type IconName } from './icon'
 import { ConfirmDialog } from './confirm-dialog'
 
-export type NavItem = { label: string; href: string; icon: IconName }
+export type NavItem = {
+  label: string
+  href: string
+  icon: IconName
+  /** carry the Equipment page's current department ('dept') or search filters ('filters') into this link */
+  ctx?: 'dept' | 'filters'
+  plain?: boolean // a normal <a> (file downloads must not be prefetched or client-routed)
+  exclude?: string[] // paths that belong to another menu item, so this one is not highlighted there
+}
 export type NavGroup = { label: string; items: NavItem[] }
 
 function crumbsFor(pathname: string, equipmentLabel: string): string[] {
@@ -48,6 +56,7 @@ export function AppShell({
   children: React.ReactNode
 }) {
   const pathname = usePathname()
+  const searchParams = useSearchParams()
   const [open, setOpen] = useState(false) // mobile drawer
   const [collapsed, setCollapsed] = useState(false) // desktop icon-only sidebar
   const [confirmOut, setConfirmOut] = useState(false)
@@ -73,7 +82,22 @@ export function AppShell({
       /* ignore */
     }
   }
-  const isActive = (href: string) => pathname === href || pathname.startsWith(href + '/')
+  const isActive = (item: NavItem) =>
+    !item.plain &&
+    (pathname === item.href || pathname.startsWith(item.href + '/')) &&
+    !(item.exclude ?? []).some((p) => pathname === p || pathname.startsWith(p + '/'))
+  // On the Equipment list, Import / Print follow the department you are viewing and Export follows your filters.
+  const hrefFor = (item: NavItem) => {
+    if (!item.ctx || pathname !== '/equipment') return item.href
+    const keep = item.ctx === 'dept' ? ['dept'] : ['q', 'status', 'dept', 'alert', 'archived']
+    const u = new URLSearchParams()
+    for (const k of keep) {
+      const v = searchParams.get(k)
+      if (v) u.set(k, v)
+    }
+    const qs = u.toString()
+    return qs ? `${item.href}?${qs}` : item.href
+  }
   const crumbs = crumbsFor(pathname, equipmentLabel)
   const initials = initialsOf(user.name)
 
@@ -101,18 +125,23 @@ export function AppShell({
           {groups.map((g) => (
             <div key={g.label}>
               <div className="nav-group-label">{g.label}</div>
-              {g.items.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`nav-link${isActive(item.href) ? ' active' : ''}`}
-                  aria-current={isActive(item.href) ? 'page' : undefined}
-                  title={item.label}
-                >
-                  <span className="chip"><Icon name={item.icon} size={17} /></span>
-                  <span className="nav-label">{item.label}</span>
-                </Link>
-              ))}
+              {g.items.map((item) => {
+                const active = isActive(item)
+                const inner = (
+                  <>
+                    <span className="chip"><Icon name={item.icon} size={17} /></span>
+                    <span className="nav-label">{item.label}</span>
+                  </>
+                )
+                const cls = `nav-link${active ? ' active' : ''}`
+                return item.plain ? (
+                  <a key={item.href} href={hrefFor(item)} className={cls} title={item.label}>{inner}</a>
+                ) : (
+                  <Link key={item.href} href={hrefFor(item)} className={cls} aria-current={active ? 'page' : undefined} title={item.label}>
+                    {inner}
+                  </Link>
+                )
+              })}
             </div>
           ))}
         </nav>

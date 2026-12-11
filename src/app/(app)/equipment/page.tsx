@@ -78,9 +78,6 @@ export default async function EquipmentPage({ searchParams }: { searchParams: Pr
     u.set('page', String(p))
     return `/equipment?${u.toString()}`
   }
-  const exportHref = `/equipment/export?${new URLSearchParams(
-    Object.entries(sp).filter(([k, v]) => v && ['q', 'status', 'dept', 'alert', 'archived'].includes(k)) as [string, string][],
-  ).toString()}`
   const addHref = isAdmin && activeDept ? `/equipment/new?dept=${activeDept.id}` : '/equipment/new'
 
   const clearHref = isAdmin && activeDept ? `/equipment?dept=${activeDept.id}` : '/equipment'
@@ -91,14 +88,7 @@ export default async function EquipmentPage({ searchParams }: { searchParams: Pr
       <PageHeader
         title={view ? view.navLabel : 'Equipment'}
         description={`${activeDept ? `${activeDept.name} · ` : ''}${total.toLocaleString('en-US')} ${showArchived ? 'archived ' : ''}item${total === 1 ? '' : 's'}`}
-        actions={
-          <>
-            <Link className="btn ghost" href={isAdmin && activeDept ? `/equipment/import?dept=${activeDept.id}` : '/equipment/import'}>Import</Link>
-            <Link className="btn ghost" href={isAdmin && activeDept ? `/equipment/print?dept=${activeDept.id}` : '/equipment/print'}>Print form</Link>
-            <a className="btn ghost" href={exportHref}>Export CSV</a>
-            <Link className="btn" href={addHref}>+ Add {view?.itemWord ?? 'item'}</Link>
-          </>
-        }
+        actions={<Link className="btn" href={addHref}>+ Add {view?.itemWord ?? 'item'}</Link>}
       />
       <Flash msg={sp.msg} />
 

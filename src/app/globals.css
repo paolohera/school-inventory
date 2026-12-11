@@ -269,29 +269,41 @@ a.kpi:hover .kpi-hint{color:var(--text)}
 .page-indicator{color:var(--muted-2);font-size:13.5px;padding:0 4px}
 
 /* ───────── Sign-in page ───────── */
-.auth{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);min-height:100vh;background:var(--bg)}
-.auth-aside{position:relative;overflow:hidden;background:var(--sidebar);color:#fff;padding:48px 56px;display:flex;flex-direction:column;justify-content:space-between}
-.auth-aside::after{content:"";position:absolute;right:-150px;bottom:-150px;width:420px;height:420px;border-radius:50%;border:1px solid rgba(200,239,69,.28);box-shadow:0 0 0 70px rgba(200,239,69,.045),0 0 0 140px rgba(200,239,69,.03);pointer-events:none}
-.auth-brand,.auth-brand-mobile{display:flex;align-items:center;gap:12px}
-.auth-brand-mobile{display:none;margin-bottom:28px}
-.auth-hero{position:relative;z-index:1}
-.auth-hero h2{font-size:36px;line-height:1.15;letter-spacing:-.025em;margin:0 0 16px;font-weight:700;color:#fff;max-width:460px}
-.auth-hero p{color:#A9ABA2;max-width:430px;margin:0;font-size:15px}
-.auth-points{list-style:none;margin:30px 0 0;padding:0;display:grid;gap:14px}
-.auth-points li{display:flex;gap:12px;align-items:center;color:#D6D8CF}
-.auth-points .chip{width:34px;height:34px;border-radius:50%;background:rgba(200,239,69,.14);color:var(--accent);display:flex;align-items:center;justify-content:center;flex:none}
-.auth-foot{position:relative;z-index:1;color:#6E7067;font-size:12.5px}
-.auth-main{display:flex;align-items:center;justify-content:center;padding:32px}
+.auth{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);min-height:100vh;background:var(--bg)}
+.auth-aside{position:relative;overflow:hidden;color:#fff;padding:72px 80px;display:flex;flex-direction:column;justify-content:center;background:radial-gradient(120% 90% at 0% 0%,#1D2014 0%,var(--sidebar) 58%)}
+.auth-aside::before{content:"";position:absolute;inset:28px;border:1px solid rgba(200,239,69,.16);border-radius:6px;pointer-events:none}
+.auth-aside::after{content:"";position:absolute;right:-220px;bottom:-220px;width:560px;height:560px;border-radius:50%;background:radial-gradient(circle,rgba(200,239,69,.10) 0%,rgba(200,239,69,0) 68%);pointer-events:none}
+.auth-hero{position:relative;z-index:1;max-width:520px}
+.auth-hero .auth-title-text{
+  font-family:var(--font-display),"Cormorant Garamond",Georgia,"Times New Roman",serif;
+  font-size:60px;font-weight:500;line-height:1;letter-spacing:-.01em;
+  margin:0;color:#fff;max-width:none;
+}
+.auth-title-sub{display:block;margin-top:10px;font-size:34px;font-style:italic;font-weight:500;letter-spacing:.005em;color:var(--accent)}
+.auth-rule{width:56px;height:1px;background:var(--accent);margin:36px 0 30px;opacity:.8}
+.auth-hero h2{
+  font-family:var(--font-display),"Cormorant Garamond",Georgia,"Times New Roman",serif;
+  font-size:30px;line-height:1.25;letter-spacing:0;margin:0 0 16px;font-weight:500;color:#ECEEE4;max-width:440px;
+}
+.auth-hero p{color:#8F9187;max-width:420px;margin:0;font-size:14.5px;line-height:1.7}
+.auth-points{list-style:none;margin:40px 0 0;padding:0;border-top:1px solid rgba(255,255,255,.09)}
+.auth-points li{display:flex;gap:20px;align-items:baseline;padding:15px 0;border-bottom:1px solid rgba(255,255,255,.09);color:#C9CBC2;font-size:14px}
+.auth-points .num{font-family:var(--font-display),Georgia,serif;font-style:italic;font-size:19px;color:var(--accent);width:26px;flex:none}
+.auth-foot{position:absolute;left:80px;bottom:56px;z-index:1;color:#6E7067;font-size:11px;letter-spacing:.18em;text-transform:uppercase}
+.auth-main{display:flex;align-items:center;justify-content:center;padding:40px}
 .auth-card{width:100%;max-width:400px}
-.auth-card h1{font-size:28px;margin-bottom:6px}
+.auth-eyebrow{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted-2);margin-bottom:14px}
+.auth-card h1{font-family:var(--font-display),"Cormorant Garamond",Georgia,serif;font-size:46px;font-weight:500;line-height:1.02;letter-spacing:-.01em;margin:0 0 10px}
 .auth-card .sub{margin-bottom:0}
+.auth-brand-mobile{display:none;font-family:var(--font-display),"Cormorant Garamond",Georgia,serif;font-size:28px;font-weight:500;line-height:1.1;margin:0 0 40px;color:var(--text)}
+.auth-brand-mobile span{display:block;font-style:italic;font-size:20px;color:var(--muted-2)}
 .auth-form{display:grid;gap:16px;margin-top:26px}
 .auth-form label{display:grid;gap:7px;font-size:13px;font-weight:500}
 .auth-form input{height:46px;font-size:15px}
 .auth-form button[type=submit]{height:46px;font-size:15px;margin-top:4px}
 .auth-error{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:var(--r-md);background:var(--danger-bg);border:1px solid rgba(224,82,82,.3);color:#A93232;font-size:13.5px}
 .auth-error svg{flex:none;margin-top:1px}
-.auth-help{margin:22px 0 0;color:var(--muted-2);font-size:13px}
+.auth-help{margin:30px 0 0;padding-top:20px;border-top:1px solid var(--line-strong);color:var(--muted-2);font-size:13px}
 .password-field{position:relative;display:flex}
 .password-field input{width:100%;padding-right:46px}
 .password-field .toggle{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:34px;height:34px;padding:0;border:0;border-radius:8px;background:transparent;color:var(--muted-2)}
@@ -343,7 +355,7 @@ input[readonly]{background:#F4F5F3;color:var(--muted-2);cursor:not-allowed}
   .crumbs .parent,.crumbs .sep{display:none}
   .auth{grid-template-columns:1fr}
   .auth-aside{display:none}
-  .auth-brand-mobile{display:flex}
+  .auth-brand-mobile{display:block}
   .auth-main{align-items:flex-start;padding:40px 24px}
 }
 @media (max-width:640px){
@@ -379,23 +391,22 @@ input[readonly]{background:#F4F5F3;color:var(--muted-2);cursor:not-allowed}
 }
 
 /* ───────── Phones: KPI cards as a bento grid ─────────
-   tile 1 = wide dark hero, tile 2 = tall with tiles 3 and 4 stacked beside it,
-   the rest in pairs, and a lone last tile fills its row. */
+   Odd tile count: a wide dark hero tile, then equal tiles in pairs.
+   Even tile count: every tile is the same size (the first one is just dark). */
 @media (max-width:640px){
-  .kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row dense;gap:10px}
-  .kpi-grid>.kpi{padding:14px;gap:10px;justify-content:space-between;border-radius:18px}
+  .kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .kpi-grid>.kpi{padding:14px;gap:10px;justify-content:space-between;border-radius:18px;min-height:112px}
   .kpi-grid .kpi-top{gap:10px;align-items:flex-start}
   .kpi-grid .kpi-chip{width:34px;height:34px}
   .kpi-grid .kpi-label{font-size:13px;line-height:1.25}
   .kpi-grid .kpi-value{font-size:28px}
   .kpi-grid .kpi-hint{display:none}
-  .kpi-grid>:first-child{grid-column:span 2;background:var(--sidebar);border-color:var(--sidebar);color:#fff}
+  .kpi-grid>:first-child{background:var(--sidebar);border-color:var(--sidebar);color:#fff}
   .kpi-grid>:first-child .kpi-label{color:#fff}
-  .kpi-grid>:first-child .kpi-value{font-size:38px}
-  .kpi-grid>:first-child .kpi-hint{display:block;color:#B9BBB2}
-  .kpi-grid>:nth-child(2):nth-last-child(n+3){grid-row:span 2}
-  .kpi-grid>:nth-child(2):nth-last-child(n+3) .kpi-value{font-size:42px}
-  .kpi-grid>:nth-child(n+5):last-child:nth-child(odd){grid-column:span 2}
+  /* an odd number of tiles: the dark first tile is wide, the rest pair up evenly */
+  .kpi-grid>:first-child:nth-last-child(odd){grid-column:span 2;min-height:0}
+  .kpi-grid>:first-child:nth-last-child(odd) .kpi-value{font-size:38px}
+  .kpi-grid>:first-child:nth-last-child(odd) .kpi-hint{display:block;color:#B9BBB2}
   /* small stat rows on other pages (borrow / stock) pair up too */
   .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
   .grid>:last-child:nth-child(odd){grid-column:span 2}

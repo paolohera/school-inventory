@@ -16,12 +16,22 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // Same destinations and the same visibility rules as before; only the grouping is new.
   const groups: NavGroup[] = [
     { label: 'Discover', items: [{ label: 'Dashboard', href: '/dashboard', icon: 'grid' }] },
-    { label: 'Inventory', items: [{ label: equipmentLabel, href: '/equipment', icon: isAdmin ? 'package' : EQUIPMENT_ICON[view.key] }] },
+    { label: 'Inventory', items: [{ label: equipmentLabel, href: '/equipment', icon: isAdmin ? 'package' : EQUIPMENT_ICON[view.key], exclude: ['/equipment/import', '/equipment/print', '/equipment/export'] }] },
   ]
   const transactions: NavGroup['items'] = []
   if (isAdmin || (hasDept && view.features.loans)) transactions.push({ label: 'Borrowing', href: '/loans', icon: 'repeat' })
   if (isAdmin || (hasDept && view.features.stock)) transactions.push({ label: 'Stock log', href: '/stock-log', icon: 'clipboard' })
   if (transactions.length) groups.push({ label: 'Transactions', items: transactions })
+  if (isAdmin || hasDept) {
+    groups.push({
+      label: 'Data',
+      items: [
+        { label: 'Import', href: '/equipment/import', icon: 'upload', ctx: 'dept' },
+        { label: 'Print form', href: '/equipment/print', icon: 'printer', ctx: 'dept' },
+        { label: 'Export CSV', href: '/equipment/export', icon: 'download', ctx: 'filters', plain: true },
+      ],
+    })
+  }
   if (isAdmin) {
     groups.push({
       label: 'Admin',
