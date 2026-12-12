@@ -2,6 +2,8 @@
 
 import { startTransition, useActionState, useRef, useState } from 'react'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { AnimatedNumber } from '@/components/ui/animated-number'
+import { Skeleton } from '@/components/ui/skeleton'
 import { commitImport, previewImport, type PreviewState } from './actions'
 
 export function ImportForm({
@@ -62,12 +64,22 @@ export function ImportForm({
 
       {error && <div className="flash err">{error}</div>}
 
+      {previewing && (
+        <div className="loading-block" aria-busy="true" style={{ marginTop: 12 }}>
+          <span className="sr-only">Reading spreadsheet…</span>
+          <Skeleton width="38%" height={14} />
+          <div className="grid" style={{ marginBottom: 0 }}>
+            {[0, 1, 2].map((i) => <Skeleton key={i} height={78} radius={12} />)}
+          </div>
+        </div>
+      )}
+
       {current && !preview.error && (
         <>
           <div className="grid" style={{ marginTop: 8 }}>
-            <div className="card stat"><div className="n">{ready}</div><div className="l">New items ready</div></div>
-            <div className="card stat"><div className="n">{duplicates}</div><div className="l">Already exist</div></div>
-            <div className="card stat"><div className="n" style={{ color: preview.invalid ? 'var(--bad)' : undefined }}>{preview.invalid}</div><div className="l">Rows with errors</div></div>
+            <div className="card stat"><div className="n"><AnimatedNumber value={ready} /></div><div className="l">New items ready</div></div>
+            <div className="card stat"><div className="n"><AnimatedNumber value={duplicates} /></div><div className="l">Already exist</div></div>
+            <div className="card stat"><div className="n" style={{ color: preview.invalid ? 'var(--bad)' : undefined }}><AnimatedNumber value={preview.invalid ?? 0} /></div><div className="l">Rows with errors</div></div>
           </div>
 
           <p><strong>Columns used:</strong> {preview.recognized?.map((r) => (r.header === r.field ? r.header : `${r.header} → ${r.field}`)).join(', ')}</p>

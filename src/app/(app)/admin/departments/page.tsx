@@ -6,6 +6,8 @@ import { ChangeConfirmButton } from '@/components/ui/change-confirm-button'
 import { SubmitButton } from '@/components/ui/submit-button'
 import { createDepartment, deleteDepartment, updateDepartment } from './actions'
 import { PageHeader } from '@/components/ui/page-header'
+import { EmptyState } from '@/components/ui/empty-state'
+import { ValidatedForm } from '@/components/ui/validated-form'
 
 export const metadata = { title: 'Departments' }
 
@@ -22,17 +24,24 @@ export default async function DepartmentsPage({ searchParams }: { searchParams: 
       <PageHeader title="Departments" description="Each staff member in charge only sees and manages the equipment of their own department." />
       <Flash msg={msg} error={error} />
 
-      <form action={createDepartment} className="card form">
+      <ValidatedForm
+        action={createDepartment}
+        className="card form"
+        id="add-department"
+        draftKey="/admin/departments/new"
+        restoreDraft={!!error}
+      >
         <h2 className="wide">Add department</h2>
         <label>Name<input name="name" required /></label>
         <label>Code<input name="code" placeholder="e.g. LIBRARY" required /></label>
         <label className="wide">Description<input name="description" /></label>
         <div className="wide"><SubmitButton pendingText="Creating…">Create department</SubmitButton></div>
-      </form>
+      </ValidatedForm>
 
       <div className="card scroll">
         <h2>All departments</h2>
         <table>
+          <caption className="sr-only">All departments</caption>
           <thead><tr><th>Name</th><th>Code</th><th>Description</th><th>Items</th><th></th></tr></thead>
           <tbody>
             {((data ?? []) as unknown as D[]).map((d) => (
@@ -81,6 +90,14 @@ export default async function DepartmentsPage({ searchParams }: { searchParams: 
             ))}
           </tbody>
         </table>
+        {((data ?? []) as unknown as D[]).length === 0 && (
+          <EmptyState
+            icon="building"
+            title="No departments yet"
+            hint="Create the first department with the form above before adding equipment."
+            action={<a className="btn ghost" href="#add-department">Add department</a>}
+          />
+        )}
       </div>
     </>
   )

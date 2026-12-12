@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation'
 import { getCurrentProfile } from '@/lib/auth'
+import { safeInternalPath } from '@/lib/navigation'
 import { LoginForm } from './login-form'
 
 export const metadata = { title: 'Sign in' }
@@ -10,10 +11,15 @@ const POINTS: string[] = [
   'Printable inventory forms and spreadsheet import',
 ]
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
-  const { error } = await searchParams
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string; reason?: string; next?: string }>
+}) {
+  const { error, reason, next } = await searchParams
+  const nextPath = safeInternalPath(next)
   const profile = await getCurrentProfile()
-  if (profile?.active) redirect('/dashboard')
+  if (profile?.active) redirect(nextPath)
 
   return (
     <main className="auth">
@@ -47,7 +53,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           <div className="auth-eyebrow">Sign in</div>
           <h1>Welcome back</h1>
           <p className="sub">Sign in to your account to continue.</p>
-          <LoginForm initialError={error} />
+          <LoginForm initialError={error} reason={reason} nextPath={nextPath} />
           <p className="auth-help">Forgot your password? Ask your administrator to reset it for you.</p>
         </div>
       </section>

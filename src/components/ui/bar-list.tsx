@@ -1,3 +1,4 @@
+import { AnimatedNumber } from './animated-number'
 import { EmptyState } from './empty-state'
 
 export function BarList({ rows, empty = 'Nothing to show yet.' }: { rows: [string, number][]; empty?: string }) {
@@ -10,7 +11,7 @@ export function BarList({ rows, empty = 'Nothing to show yet.' }: { rows: [strin
           <div className="bar-label">{label}</div>
           <div className="bar-track">
             <div className="bar-fill" style={{ width: `${Math.max((value / max) * 100, 9)}%` }}>
-              <span className="bar-val">{value}</span>
+              <span className="bar-val"><AnimatedNumber value={value} id={`bar-${label}`} /></span>
             </div>
           </div>
         </div>

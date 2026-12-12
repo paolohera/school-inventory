@@ -61,6 +61,19 @@ export default async function LoansPage({ searchParams }: { searchParams: Promis
     return `/loans?${u.toString()}`
   }
   const back = qs({ view })
+  const clearSearch = (() => {
+    const u = new URLSearchParams()
+    if (active) u.set('dept', active.id)
+    u.set('view', view)
+    return `/loans?${u.toString()}`
+  })()
+  const deptHref = (deptId?: string) => {
+    const u = new URLSearchParams()
+    if (deptId) u.set('dept', deptId)
+    u.set('view', view)
+    if (sp.q) u.set('q', sp.q)
+    return `/loans?${u.toString()}`
+  }
 
   return (
     <>
@@ -72,15 +85,16 @@ export default async function LoansPage({ searchParams }: { searchParams: Promis
 
       {isAdmin && (
         <Tabs
+          label="Departments"
           items={[
-            { label: 'All departments', href: `/loans?view=${view}`, active: !active },
-            ...departments.map((d) => ({ label: d.name, href: `/loans?dept=${d.id}&view=${view}`, active: active?.id === d.id })),
+            { label: 'All departments', href: deptHref(), active: !active },
+            ...departments.map((d) => ({ label: d.name, href: deptHref(d.id), active: active?.id === d.id })),
           ]}
         />
       )}
 
       <div className="toolbar-row">
-        <Tabs items={VIEWS.map(([v, l]) => ({ label: l, href: qs({ view: v }), active: view === v }))} />
+        <Tabs label="Loan status" items={VIEWS.map(([v, l]) => ({ label: l, href: qs({ view: v }), active: view === v }))} />
         <form method="get" className="toolbar-search">
           {active && <input type="hidden" name="dept" value={active.id} />}
           <input type="hidden" name="view" value={view} />
@@ -91,6 +105,7 @@ export default async function LoansPage({ searchParams }: { searchParams: Promis
 
       <TableCard>
         <table>
+          <caption className="sr-only">Borrowing records</caption>
           <thead>
             <tr><th>Equipment</th><th>Borrower</th><th>Qty</th><th>Borrowed</th><th>Due</th><th>Status</th><th>{view === 'returned' ? 'Return details' : 'Return'}</th></tr>
           </thead>
@@ -158,8 +173,25 @@ export default async function LoansPage({ searchParams }: { searchParams: Promis
         {loans.length === 0 && (
           <EmptyState
             icon="repeat"
-            title={view === 'open' ? 'No equipment is currently borrowed.' : view === 'overdue' ? 'Nothing is overdue.' : 'No loans found.'}
-            hint={sp.q ? 'Try a different search.' : undefined}
+            title={
+              sp.q
+                ? 'No loans match your search'
+                : view === 'open'
+                  ? 'No equipment is currently borrowed.'
+                  : view === 'overdue'
+                    ? 'Nothing is overdue.'
+                    : view === 'returned'
+                      ? 'No returned loans yet.'
+                      : 'No loans recorded yet.'
+            }
+            hint={
+              sp.q
+                ? 'Try a different search or clear it.'
+                : view === 'returned'
+                  ? 'Loans appear here after they are marked as returned.'
+                  : undefined
+            }
+            action={sp.q ? <Link className="btn ghost" href={clearSearch}>Clear search</Link> : undefined}
           />
         )}
       </TableCard>

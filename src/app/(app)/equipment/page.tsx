@@ -82,6 +82,15 @@ export default async function EquipmentPage({ searchParams }: { searchParams: Pr
 
   const clearHref = isAdmin && activeDept ? `/equipment?dept=${activeDept.id}` : '/equipment'
   const filtered = !!(sp.q || sp.status || sp.alert || showArchived)
+  const tabHref = (deptId?: string) => {
+    const u = new URLSearchParams()
+    if (deptId) u.set('dept', deptId)
+    for (const [key, value] of Object.entries({ q: sp.q, status: sp.status, alert: sp.alert, archived: showArchived ? '1' : undefined })) {
+      if (value) u.set(key, value)
+    }
+    const qs = u.toString()
+    return qs ? `/equipment?${qs}` : '/equipment'
+  }
 
   return (
     <>
@@ -94,9 +103,10 @@ export default async function EquipmentPage({ searchParams }: { searchParams: Pr
 
       {isAdmin && (
         <Tabs
+          label="Departments"
           items={[
-            { label: 'All', href: '/equipment', active: !activeDept },
-            ...departments.map((d) => ({ label: d.name, href: `/equipment?dept=${d.id}`, active: activeDept?.id === d.id })),
+            { label: 'All', href: tabHref(), active: !activeDept },
+            ...departments.map((d) => ({ label: d.name, href: tabHref(d.id), active: activeDept?.id === d.id })),
           ]}
         />
       )}
@@ -125,6 +135,7 @@ export default async function EquipmentPage({ searchParams }: { searchParams: Pr
 
       <TableCard>
         <table>
+          <caption className="sr-only">Equipment in {activeDept ? activeDept.name : 'all departments'}</caption>
           <thead>
             <tr>
               {columns.map((c) => <th key={c.label}>{c.label}</th>)}
@@ -150,6 +161,11 @@ export default async function EquipmentPage({ searchParams }: { searchParams: Pr
           <EmptyState
             title={filtered ? 'No items match these filters' : 'No items yet'}
             hint={filtered ? 'Try a different search or clear the filters.' : 'Add an item or import a spreadsheet to get started.'}
+            action={
+              filtered
+                ? <Link className="btn ghost" href={clearHref}>Clear filters</Link>
+                : <Link className="btn" href={addHref}>+ Add {view?.itemWord ?? 'item'}</Link>
+            }
           />
         )}
       </TableCard>

@@ -17,16 +17,29 @@ export function Pagination({
 }) {
   if (total === 0) return null
   const start = (page - 1) * pageSize + 1
+  const end = count > 0 ? start + count - 1 : start - 1
   return (
-    <div className="pagination">
-      <span className="muted">Showing {start.toLocaleString('en-US')}–{(start + count - 1).toLocaleString('en-US')} of {total.toLocaleString('en-US')}</span>
+    <nav className="pagination" aria-label="Pagination">
+      <span className="muted">
+        {count > 0
+          ? `Showing ${start.toLocaleString('en-US')}–${end.toLocaleString('en-US')} of ${total.toLocaleString('en-US')}`
+          : 'No rows on this page.'}
+      </span>
       {pages > 1 && (
-        <div className="inline">
-          {page > 1 && <Link className="btn ghost" href={hrefFor(page - 1)}>← Previous</Link>}
-          <span className="page-indicator">Page {page} of {pages}</span>
-          {page < pages && <Link className="btn ghost" href={hrefFor(page + 1)}>Next →</Link>}
+        <div className="page-controls">
+          {page > 1 ? (
+            <Link className="btn ghost" href={hrefFor(page - 1)} aria-label="Go to previous page">← Previous</Link>
+          ) : (
+            <span className="btn ghost page-disabled" aria-disabled="true">← Previous</span>
+          )}
+          <span className="page-indicator" aria-current="page">Page {page} of {pages}</span>
+          {page < pages ? (
+            <Link className="btn ghost" href={hrefFor(page + 1)} aria-label="Go to next page">Next →</Link>
+          ) : (
+            <span className="btn ghost page-disabled" aria-disabled="true">Next →</span>
+          )}
         </div>
       )}
-    </div>
+    </nav>
   )
 }

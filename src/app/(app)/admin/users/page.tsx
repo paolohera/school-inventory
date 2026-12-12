@@ -7,6 +7,8 @@ import { PasswordField } from '@/components/ui/password-field'
 import { createUser, deleteUser, updateUser } from './actions'
 import type { Department } from '@/lib/types'
 import { PageHeader } from '@/components/ui/page-header'
+import { EmptyState } from '@/components/ui/empty-state'
+import { ValidatedForm } from '@/components/ui/validated-form'
 
 export const metadata = { title: 'Users' }
 
@@ -34,7 +36,13 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
       <PageHeader title="Users" description="Create administrators and staff in charge, and assign each staff member to a department." />
       <Flash msg={msg} error={error} />
 
-      <form action={createUser} className="card form">
+      <ValidatedForm
+        action={createUser}
+        className="card form"
+        id="add-user"
+        draftKey="/admin/users/new"
+        restoreDraft={!!error}
+      >
         <h2 className="wide">Add user</h2>
         <label>Full name<input name="full_name" required /></label>
         <label>Email<input name="email" type="email" required /></label>
@@ -62,11 +70,12 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
             Create user
           </ConfirmButton>
         </div>
-      </form>
+      </ValidatedForm>
 
       <div className="card scroll">
         <h2>All users</h2>
         <table>
+          <caption className="sr-only">All user accounts</caption>
           <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Department</th><th>Active</th><th>New password</th><th></th></tr></thead>
           <tbody>
             {((users ?? []) as U[]).map((u) => (
@@ -137,6 +146,14 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
             ))}
           </tbody>
         </table>
+        {(users ?? []).length === 0 && (
+          <EmptyState
+            icon="users"
+            title="No users yet"
+            hint="Create the first administrator or staff account with the form above."
+            action={<a className="btn ghost" href="#add-user">Add user</a>}
+          />
+        )}
       </div>
     </>
   )

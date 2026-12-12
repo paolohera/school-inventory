@@ -1,5 +1,6 @@
 import { saveEquipment } from './actions'
 import { SubmitButton } from '@/components/ui/submit-button'
+import { ValidatedForm } from '@/components/ui/validated-form'
 import { profileFor, type FieldDef } from '@/lib/department-profiles'
 import type { Department, Equipment } from '@/lib/types'
 
@@ -32,11 +33,21 @@ function Control({ f, value, readOnly }: { f: FieldDef; value: string; readOnly?
   )
 }
 
-export function EquipmentForm({ department, equipment }: { department: Department; equipment?: Equipment }) {
+export function EquipmentForm({
+  department,
+  equipment,
+  draftKey,
+  restoreDraft = false,
+}: {
+  department: Department
+  equipment?: Equipment
+  draftKey?: string
+  restoreDraft?: boolean
+}) {
   const view = profileFor(department.code)
   const lockQty = (f: FieldDef) => !!equipment && view.features.stock && f.name === 'quantity'
   return (
-    <form action={saveEquipment} className="card form">
+    <ValidatedForm action={saveEquipment} className="card form" draftKey={draftKey} restoreDraft={restoreDraft}>
       {equipment && <input type="hidden" name="id" value={equipment.id} />}
       <input type="hidden" name="department_id" value={department.id} />
       <label>Department<input value={department.name} disabled /></label>
@@ -53,6 +64,6 @@ export function EquipmentForm({ department, equipment }: { department: Departmen
         <SubmitButton>{equipment ? 'Save changes' : `Add ${view.itemWord}`}</SubmitButton>
         <a className="btn ghost" href="/equipment">Cancel</a>
       </div>
-    </form>
+    </ValidatedForm>
   )
 }

@@ -1,3 +1,5 @@
+import { AnimatedNumber } from './animated-number'
+
 export type Segment = { label: string; value: number; color: string }
 
 // Pure SVG donut: server-rendered, no chart library.
@@ -32,7 +34,7 @@ export function DonutChart({ segments, centerLabel }: { segments: Segment[]; cen
           </g>
         </svg>
         <div className="donut-center">
-          <div className="n">{total}</div>
+          <div className="n"><AnimatedNumber value={total} id={`donut-${centerLabel}`} /></div>
           <div className="l">{centerLabel}</div>
         </div>
       </div>

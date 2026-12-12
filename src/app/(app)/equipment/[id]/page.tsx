@@ -32,7 +32,12 @@ export default async function EditEquipment({
     <>
       <PageHeader title={equipment.name} description={equipment.archived ? 'This item is archived.' : 'Edit item details'} />
       <Flash error={error} />
-      <EquipmentForm department={dept as Department} equipment={equipment} />
+      <EquipmentForm
+        department={dept as Department}
+        equipment={equipment}
+        draftKey={`/equipment/${equipment.id}/edit`}
+        restoreDraft={!!error}
+      />
 
       <div className="card inline">
         <form action={setArchived}>

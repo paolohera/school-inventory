@@ -1,6 +1,7 @@
 import './globals.css'
 import type { Metadata } from 'next'
 import { Cormorant_Garamond } from 'next/font/google'
+import { ConnectivityBanner } from '@/components/ui/connectivity-banner'
 
 const display = Cormorant_Garamond({
   subsets: ['latin'],
@@ -18,7 +19,10 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={display.variable}>
-      <body>{children}</body>
+      <body>
+        <ConnectivityBanner />
+        {children}
+      </body>
     </html>
   )
 }

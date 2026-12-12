@@ -2,6 +2,7 @@ import { requireProfile } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { ImportForm } from './import-form'
 import { PageHeader } from '@/components/ui/page-header'
+import { EmptyState } from '@/components/ui/empty-state'
 
 export const metadata = { title: 'Import items' }
 
@@ -23,6 +24,22 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
   const { data } = await supabase.from('departments').select('id, name').order('name')
   const departments = (data ?? []) as { id: string; name: string }[]
   const defaultDept = isAdmin ? (departments.find((d) => d.id === dept)?.id ?? departments[0]?.id ?? '') : profile.department_id!
+
+  if (isAdmin && departments.length === 0) {
+    return (
+      <>
+        <PageHeader title="Import items" />
+        <div className="card">
+          <EmptyState
+            icon="building"
+            title="No departments yet"
+            hint="Create a department before importing equipment."
+            action={<a className="btn" href="/admin/departments">Add a department</a>}
+          />
+        </div>
+      </>
+    )
+  }
 
   return (
     <>

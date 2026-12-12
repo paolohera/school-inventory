@@ -40,6 +40,7 @@ export function ChangeConfirmButton({
 }) {
   const ref = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
+  const [busy, setBusy] = useState(false)
   const [rows, setRows] = useState<ConfirmDetail[]>([])
   const [shownNotes, setShownNotes] = useState<string[]>([])
 
@@ -66,6 +67,7 @@ export function ChangeConfirmButton({
     }
     const changed = watch.filter((w) => current(form, w) !== w.original)
     if (!changed.some((w) => sensitive.includes(w.field))) {
+      setBusy(true)
       form.requestSubmit(btn) // nothing risky changed
       return
     }
@@ -84,13 +86,16 @@ export function ChangeConfirmButton({
   }
   const confirm = () => {
     setOpen(false)
+    setBusy(true)
     const btn = ref.current
     btn?.form?.requestSubmit(btn)
   }
 
   return (
     <>
-      <button ref={ref} type="submit" form={formId} className={className} onClick={click}>{children}</button>
+      <button ref={ref} type="submit" form={formId} className={className} onClick={click} disabled={busy} aria-busy={busy}>
+        {busy ? 'Saving…' : children}
+      </button>
       <ConfirmDialog
         open={open}
         title={title}

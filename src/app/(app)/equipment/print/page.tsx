@@ -6,6 +6,7 @@ import { statusLabel } from '@/lib/constants'
 import { profileFor } from '@/lib/department-profiles'
 import type { Department, Equipment } from '@/lib/types'
 import { PageHeader } from '@/components/ui/page-header'
+import { EmptyState } from '@/components/ui/empty-state'
 
 export const metadata = { title: 'Print inventory form' }
 
@@ -36,11 +37,20 @@ export default async function PrintPage({ searchParams }: { searchParams: Promis
       <>
         <PageHeader title="Print inventory form" description={isAdmin ? "Which department's inventory sheet?" : undefined} />
         {isAdmin ? (
-          <>
+          departments.length === 0 ? (
+            <div className="card">
+              <EmptyState
+                icon="building"
+                title="No departments yet"
+                hint="Create a department before printing an inventory sheet."
+                action={<Link className="btn" href="/admin/departments">Add a department</Link>}
+              />
+            </div>
+          ) : (
             <div className="row">
               {departments.map((d) => <Link key={d.id} className="btn" href={`/equipment/print?dept=${d.id}`}>{d.name}</Link>)}
             </div>
-          </>
+          )
         ) : (
           <p className="flash err">Your account has no department yet. Ask the administrator to assign one.</p>
         )}
@@ -94,6 +104,20 @@ export default async function PrintPage({ searchParams }: { searchParams: Promis
           description={`${dept.name} · ${items.length} items. Fill in the boxes, then print (choose "Save as PDF" to keep a copy).`}
           actions={<PrintButton label="Print form" />}
         />
+        {items.length === 0 && (
+          <div className="card">
+            <EmptyState
+              icon="printer"
+              title="No items to print"
+              hint={sp.category ? 'No items match this category. Choose another category or add items first.' : 'Add items to this department to produce an inventory sheet.'}
+              action={
+                sp.category
+                  ? <Link className="btn ghost" href={`/equipment/print?dept=${dept.id}`}>Clear category</Link>
+                  : <Link className="btn" href={`/equipment/new?dept=${dept.id}`}>Add item</Link>
+              }
+            />
+          </div>
+        )}
         <form method="get" className="card form">
           {isAdmin && <input type="hidden" name="dept" value={dept.id} />}
           <label>School name<input name="school" defaultValue={f.school} /></label>
@@ -126,7 +150,7 @@ export default async function PrintPage({ searchParams }: { searchParams: Promis
         <div className="title">
           <div className="logo" />
           <h2>{f.school}</h2>
-          <div>Cebu City</div>
+          <div>{f.campus || 'Cebu City'}</div>
           <strong>Inventory Sheet for Office Equipments, Furniture, Fixtures &amp; Other Assets (Per Department/Section)</strong>
           <div><strong>(Alphabetical)</strong></div>
         </div>

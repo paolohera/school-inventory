@@ -60,7 +60,10 @@ export function AppShell({
   const [open, setOpen] = useState(false) // mobile drawer
   const [collapsed, setCollapsed] = useState(false) // desktop icon-only sidebar
   const [confirmOut, setConfirmOut] = useState(false)
+  const [isMobile, setIsMobile] = useState(false)
   const signOutRef = useRef<HTMLFormElement>(null)
+  const sidebarRef = useRef<HTMLElement>(null)
+  const menuButtonRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
     try {
@@ -72,6 +75,58 @@ export function AppShell({
   useEffect(() => {
     setOpen(false) // close the drawer after navigating
   }, [pathname])
+
+  // The drawer is only a modal on small screens; on desktop the sidebar is permanent.
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 900px)')
+    const sync = () => setIsMobile(mq.matches)
+    sync()
+    mq.addEventListener('change', sync)
+    return () => mq.removeEventListener('change', sync)
+  }, [])
+
+  // Mobile drawer: lock the page, move focus inside, trap Tab, and close on Escape.
+  useEffect(() => {
+    if (!open) return
+    const sidebar = sidebarRef.current
+    if (!sidebar) return
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const focusables = () =>
+      Array.from(
+        sidebar.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      ).filter((el) => el.offsetParent !== null)
+    focusables()[0]?.focus()
+
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        setOpen(false)
+        return
+      }
+      if (event.key !== 'Tab') return
+      const list = focusables()
+      if (!list.length) return
+      const first = list[0]
+      const last = list[list.length - 1]
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault()
+        first.focus()
+      }
+    }
+
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.body.style.overflow = previousOverflow
+      document.removeEventListener('keydown', onKey)
+      menuButtonRef.current?.focus()
+    }
+  }, [open])
 
   const toggle = () => {
     const next = !collapsed
@@ -102,8 +157,18 @@ export function AppShell({
   const initials = initialsOf(user.name)
 
   return (
-    <div className={`app${collapsed ? ' collapsed' : ''}`}>
-      <aside className={`app-sidebar${open ? ' open' : ''}`} aria-label="Main navigation">
+    <>
+      <a className="skip-link" href="#main-content">Skip to content</a>
+      <div className={`app${collapsed ? ' collapsed' : ''}`}>
+      <aside
+        ref={sidebarRef}
+        id="app-sidebar"
+        className={`app-sidebar${open ? ' open' : ''}`}
+        aria-label="Main navigation"
+        aria-modal={isMobile && open ? true : undefined}
+        role={isMobile && open ? 'dialog' : undefined}
+        inert={isMobile && !open}
+      >
         <div className="brand">
           <span className="logo-mark"><Icon name="package" size={20} /></span>
           <div className="brand-text">
@@ -172,11 +237,19 @@ export function AppShell({
         onCancel={() => setConfirmOut(false)}
       />
 
-      <div className={`app-scrim${open ? ' show' : ''}`} onClick={() => setOpen(false)} />
+      <div className={`app-scrim${open ? ' show' : ''}`} onClick={() => setOpen(false)} aria-hidden="true" />
 
       <div className="app-main">
         <header className="app-topbar">
-          <button type="button" className="icon-btn menu-btn" onClick={() => setOpen(true)} aria-label="Open menu">
+          <button
+            ref={menuButtonRef}
+            type="button"
+            className="icon-btn menu-btn"
+            onClick={() => setOpen(true)}
+            aria-label="Open menu"
+            aria-expanded={open}
+            aria-controls="app-sidebar"
+          >
             <Icon name="menu" size={20} />
           </button>
 
@@ -205,8 +278,9 @@ export function AppShell({
           </div>
         </header>
 
-        <main className="app-content">{children}</main>
+        <main id="main-content" className="app-content" tabIndex={-1}>{children}</main>
       </div>
-    </div>
+      </div>
+    </>
   )
 }

@@ -8,6 +8,8 @@ import { statusLabel } from '@/lib/constants'
 import { lendItem } from '@/app/(app)/loans/actions'
 import type { Equipment, Loan } from '@/lib/types'
 import { PageHeader } from '@/components/ui/page-header'
+import { ValidatedForm } from '@/components/ui/validated-form'
+import { AnimatedNumber } from '@/components/ui/animated-number'
 
 export const metadata = { title: 'Borrow' }
 
@@ -42,9 +44,9 @@ export default async function BorrowPage({
       <Flash error={error} />
 
       <div className="grid">
-        <div className="card stat"><div className="n">{available}</div><div className="l">Available now ({e.unit})</div></div>
-        <div className="card stat"><div className="n">{out}</div><div className="l">Currently on loan</div></div>
-        <div className="card stat"><div className="n">{e.quantity}</div><div className="l">Total owned</div></div>
+        <div className="card stat"><div className="n"><AnimatedNumber value={available} id={`borrow-available-${e.id}`} /></div><div className="l">Available now ({e.unit})</div></div>
+        <div className="card stat"><div className="n"><AnimatedNumber value={out} id={`borrow-out-${e.id}`} /></div><div className="l">Currently on loan</div></div>
+        <div className="card stat"><div className="n"><AnimatedNumber value={e.quantity} id={`borrow-total-${e.id}`} /></div><div className="l">Total owned</div></div>
       </div>
 
       {e.archived ? (
@@ -54,7 +56,12 @@ export default async function BorrowPage({
       ) : available === 0 ? (
         <p className="flash err">Every unit is currently on loan. Mark a loan as returned first.</p>
       ) : (
-        <form action={lendItem} className="card form">
+        <ValidatedForm
+          action={lendItem}
+          className="card form"
+          draftKey={`/equipment/${e.id}/borrow`}
+          restoreDraft={!!error}
+        >
           <h2 className="wide">Who is borrowing it?</h2>
           <input type="hidden" name="equipment_id" value={e.id} />
           <label>Borrower&apos;s name *<input name="borrower" required placeholder="Student or instructor" /></label>
@@ -78,13 +85,14 @@ export default async function BorrowPage({
             </ConfirmButton>
             <Link className="btn ghost" href="/equipment">Cancel</Link>
           </div>
-        </form>
+        </ValidatedForm>
       )}
 
       {loans.length > 0 && (
         <div className="card scroll">
           <h2>Currently out</h2>
           <table>
+            <caption className="sr-only">Open loans for {e.name}</caption>
             <thead><tr><th>Borrower</th><th>Qty</th><th>Since</th><th>Due</th></tr></thead>
             <tbody>
               {loans.map((l) => (

@@ -48,8 +48,10 @@ export function ConfirmButton({
 }) {
   const ref = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
   const [view, setView] = useState<{ message?: string; details?: ConfirmDetail[] }>({})
   const { pending } = useFormStatus()
+  const busy = pending || submitting
 
   const ask = (e: React.MouseEvent) => {
     e.preventDefault()
@@ -66,14 +68,15 @@ export function ConfirmButton({
   }
   const confirm = () => {
     setOpen(false)
+    setSubmitting(true)
     const btn = ref.current
     btn?.form?.requestSubmit(btn)
   }
 
   return (
     <>
-      <button ref={ref} type="submit" className={className} formAction={formAction} form={form} onClick={ask} disabled={pending} aria-busy={pending}>
-        {pending ? 'Working…' : children}
+      <button ref={ref} type="submit" className={className} formAction={formAction} form={form} onClick={ask} disabled={busy} aria-busy={busy}>
+        {busy ? 'Working…' : children}
       </button>
       <ConfirmDialog
         open={open}

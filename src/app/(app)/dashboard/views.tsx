@@ -3,6 +3,7 @@ import { NEEDS_ATTENTION, STATUSES } from '@/lib/constants'
 import { SOON_DAYS, daysUntil } from '@/lib/alerts'
 import { profileFor } from '@/lib/department-profiles'
 import { StatCard } from '@/components/ui/stat-card'
+import { AnimatedNumber } from '@/components/ui/animated-number'
 import { DashboardCard } from '@/components/ui/dashboard-card'
 import { DonutChart } from '@/components/ui/donut-chart'
 import { BarList } from '@/components/ui/bar-list'
@@ -36,6 +37,13 @@ const shortDate = (d: string | null) =>
 
 /* ───────── shared cards ───────── */
 function ConditionCard({ items }: { items: Equipment[] }) {
+  if (items.length === 0) {
+    return (
+      <DashboardCard title="Inventory condition">
+        <EmptyState title="No equipment yet" hint="Add items to see the condition breakdown." />
+      </DashboardCard>
+    )
+  }
   return (
     <DashboardCard title="Inventory condition">
       <DonutChart
@@ -317,6 +325,16 @@ export function Overview({ departments, items }: { departments: Department[]; it
         <StatCard label="Items needing attention" value={attention} icon="alert" tone={attention ? 'warn' : undefined} />
       </div>
       <h2 className="section-title">Departments</h2>
+      {departments.length === 0 ? (
+        <div className="card">
+          <EmptyState
+            icon="building"
+            title="No departments yet"
+            hint="Create a department before adding equipment or staff."
+            action={<Link className="btn" href="/admin/departments">Add a department</Link>}
+          />
+        </div>
+      ) : (
       <div className="dept-grid">
         {rows.map(({ d, count, qty, alerts }) => {
           const key = profileFor(d.code).key
@@ -330,15 +348,16 @@ export function Overview({ departments, items }: { departments: Department[]; it
                 </div>
               </div>
               <div className="dept-stats">
-                <div><div className="v">{count}</div><div className="l">Items</div></div>
-                <div><div className="v">{qty}</div><div className="l">Units</div></div>
-                <div><div className="v" style={alerts ? { color: '#BF5E1F' } : undefined}>{alerts}</div><div className="l">Attention</div></div>
+                <div><div className="v"><AnimatedNumber value={count} id={`dept-${d.id}-items`} /></div><div className="l">Items</div></div>
+                <div><div className="v"><AnimatedNumber value={qty} id={`dept-${d.id}-units`} /></div><div className="l">Units</div></div>
+                <div><div className="v" style={alerts ? { color: '#BF5E1F' } : undefined}><AnimatedNumber value={alerts} id={`dept-${d.id}-alerts`} /></div><div className="l">Attention</div></div>
               </div>
               <div className="dept-foot"><span>{ALERT_HINT[key]}</span><span>Open dashboard →</span></div>
             </Link>
           )
         })}
       </div>
+      )}
     </>
   )
 }

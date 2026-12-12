@@ -59,6 +59,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
 
       {isAdmin && (
         <Tabs
+          label="Departments"
           items={[
             { label: 'All', href: '/dashboard', active: !selected },
             ...departments.map((d) => ({ label: d.name, href: `/dashboard?dept=${d.code}`, active: selected?.id === d.id })),
